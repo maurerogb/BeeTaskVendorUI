@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
+import { DateFilterComponent } from "@/components/date-filter/date-filter.component";
 
 @Component({
   selector: 'app-vendor-report',
-  imports: [],
+  imports: [DateFilterComponent],
   templateUrl: './vendor-report.component.html',
   styleUrl: './vendor-report.component.scss'
 })
