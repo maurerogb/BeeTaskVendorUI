@@ -4,8 +4,8 @@ export const apihttpInterceptor: HttpInterceptorFn = (req, next) => {
     let baseUrl = '';
     const prefix = 'ctry/';
    // const mainUrl = 'https://unmandatory-curvaceous-juliann.ngrok-free.dev/api/'
-   // const mainUrl = 'https://btlgatewayservice.azurewebsites.net/api/'
-    const mainUrl = 'http://localhost:7000/api/';
+    const mainUrl = 'https://btlgatewayservice.azurewebsites.net/api/'
+    //const mainUrl = 'http://localhost:7000/api/';
     const countryUrl = 'http://dstatoka-001-site7.htempurl.com/';
 
     let currentUrl = req.url;

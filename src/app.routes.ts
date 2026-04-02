@@ -1,22 +1,21 @@
 import { Routes } from '@angular/router';
 import { AppLayout } from '@/layout/components/app.layout';
 import { LayoutComponent } from '@/protected/vendor/layout/layout.component';
+import { LandingPageComponent } from '@/public/landing-page/landing-page.component';
 
 export const appRoutes: Routes = [
-    // {
-    //     path: '',
-    //     component: AppLayout,
-    //     children: [
-    //         { path: '', redirectTo: '/dashboards', pathMatch: 'full' },
+    {
+        path: '',
+        component: LandingPageComponent,
 
-
-
-    //     ]
-    // },
-
+    },
+    {
+        path: 'admin',
+        loadChildren: () => import('@/protected/protected.routes')
+    },
     {
         path: 'vendorside',
-                loadChildren: () => import('@/protected/protected.routes')
+        loadChildren: () => import('@/protected/protected.routes')
     },
 
     {
@@ -30,5 +29,5 @@ export const appRoutes: Routes = [
             },
         ]
     },
-    { path: '**', redirectTo: 'vendor/onboarding/login'}
+    { path: '**', redirectTo: 'vendor/onboarding/login' }
 ];

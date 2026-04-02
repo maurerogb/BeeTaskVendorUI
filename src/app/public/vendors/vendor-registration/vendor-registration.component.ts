@@ -2,20 +2,20 @@ import { Component, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { RippleModule } from 'primeng/ripple';
-import { RegistrationBannerComponent } from "./registration-banner/registration-banner.component";
-import { InputOtp } from "primeng/inputotp";
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Divider } from "primeng/divider";
 import { PasswordModule } from 'primeng/password';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { AccountService } from 'src/core/services/account.service';
 import { RegisterUser } from '@/types/user';
-import { BulgersComponent } from "@/public/component/bulgers/bulgers.component";
 import { MessageService } from 'primeng/api';
+import { SmallLogoComponent } from "@/components/logo-sm";
+import { BowlComponent } from '@/components/svg-icon/bowl';
+import { FlyingChips } from '@/components/svg-icon/flying-chips';
+import { LegalFooterComponent } from '@/components/legal-footer/legal-footer.component';
 
 @Component({
     selector: 'app-vendor-registration',
-    imports: [InputTextModule, PasswordModule, ButtonModule, RippleModule, RegistrationBannerComponent, ReactiveFormsModule],
+    imports: [InputTextModule, RouterModule, PasswordModule, ButtonModule, RippleModule, ReactiveFormsModule, SmallLogoComponent, BowlComponent, FlyingChips, LegalFooterComponent],
     templateUrl: './vendor-registration.component.html',
     styleUrl: './vendor-registration.component.scss'
 })
@@ -24,7 +24,21 @@ export class VendorRegistrationComponent {
     accountService = inject(AccountService)
     messageService = inject(MessageService);
 
+    isInvalid(field: string): boolean {
+        const ctrl = this.newVendorForm.get(field);
+        return !!(ctrl?.invalid && ctrl?.touched);
+    }
+
+    hasError(field: string, error: string): boolean {
+        const ctrl = this.newVendorForm.get(field);
+        return !!(ctrl?.hasError(error) && ctrl?.touched);
+    }
+
     signUp() {
+        console.log(this.newVendorForm.value);
+        
+        this.newVendorForm.markAllAsTouched();
+        if (this.newVendorForm.invalid) return;
 
         let data: RegisterUser = this.newVendorForm.value;
         data.regSource = 2;
@@ -47,8 +61,10 @@ export class VendorRegistrationComponent {
         })
 
     }
-    togglePassword() {
+    showPassword = false;
 
+    togglePassword() {
+        this.showPassword = !this.showPassword;
     }
     newVendorForm: FormGroup;
     hidePassword: any;

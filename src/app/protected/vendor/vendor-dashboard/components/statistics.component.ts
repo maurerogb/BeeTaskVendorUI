@@ -29,23 +29,23 @@ export class VendorStartisticCompnent {
         {
             icon: 'pi pi-twitter',
             iconClass: 'text-muted-color',
-            amount: '4234.995',
+            amount: '0.0',
             label: 'Order',
-            ratio: '20'
+            ratio: '0'
         },
           {
             icon: 'pi pi-twitter',
             iconClass: 'text-muted-color',
-            amount: '1044.995',
+            amount: '0.0',
             label: 'Revenue',
-            ratio: '40',
+            ratio: '0',
         },
           {
             icon: 'pi pi-twitter',
             iconClass: 'text-muted-color',
-            amount: '4400.995',
+            amount: '0.0',
             label: 'Completed Delivery',
-            ratio: '20',
+            ratio: '0',
         }
     ]
 }

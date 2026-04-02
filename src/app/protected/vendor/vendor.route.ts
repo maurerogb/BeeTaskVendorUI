@@ -15,7 +15,6 @@ import { VendorSettingComponent } from './vendor-setting/vendor-setting.componen
 export default [
     {path:'',component: LayoutComponent,
         children:[
-
             { path: '', redirectTo: 'overview', pathMatch: 'full' },
             {path:'overview', component: VendorDashboardComponent},
             {path:'orders', component: VendorOrderComponent},

@@ -1,23 +1,15 @@
-.p-select {
+.vendor-details-container {
+    background: radial-gradient(ellipse at bottom left, #5e1505 0%, #992409 35%, #c84314 60%, #e8722a 100%);
+}
+
+::ng-deep .p-select {
     width: 100% !important;
-}
-.bg-white {
-    --tw-bg-opacity: 1;
-    background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1)) /* #ffffff */;
-}
-.p-inputtext.p-variant-filled {
+    background: rgba(255, 255, 255, 0.9) !important;
     border: none !important;
-}
-.border-2 {
-    border-width: 2px;
-}
-.border-gray-400 {
-    --tw-border-opacity: 1;
-    border-color: rgb(156 163 175 / var(--tw-border-opacity, 1)) /* #9ca3af */;
-}
-.border-dashed {
-    border-style: dashed;
-}
-.cursor-pointer {
-    cursor: pointer;
+    border-radius: 0.5rem !important;
+
+    .p-select-label {
+        font-size: 0.875rem !important;
+        color: #1f2937 !important;
+    }
 }

@@ -1,5 +1,4 @@
-
-import { Component, inject, OnInit,  signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { LogoComponent } from "@/public/component/logo/logo.component";
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
@@ -11,12 +10,14 @@ import { CountryService } from '../../../../core/services/country.service';
 import { SelectModule } from 'primeng/select';
 import { AccountService } from 'src/core/services/account.service';
 import { VendorService } from 'src/core/services/vendor.service';
-import { RegistrationBannerComponent } from "../vendor-registration/registration-banner/registration-banner.component";
+import { BowlComponent } from '@/components/svg-icon/bowl';
+import { FlyingChips } from '@/components/svg-icon/flying-chips';
+import { LegalFooterComponent } from '@/components/legal-footer/legal-footer.component';
 
 @Component({
     selector: 'app-vendor-details',
-    imports: [ ReactiveFormsModule, RippleModule, SelectModule,
-    InputTextModule, ButtonModule, RegistrationBannerComponent],
+    imports: [ReactiveFormsModule, RippleModule, SelectModule,
+    InputTextModule, ButtonModule, LogoComponent, BowlComponent, FlyingChips, LegalFooterComponent],
     templateUrl: './vendor-details.component.html',
     styleUrl: './vendor-details.component.scss'
 })
@@ -92,7 +93,20 @@ export class VendorDetailsComponent implements OnInit {
         })
     }
 
+    isInvalid(field: string): boolean {
+        const ctrl = this.vendorDetailsForm.get(field);
+        return !!(ctrl?.invalid && ctrl?.touched);
+    }
+
+    hasError(field: string, error: string): boolean {
+        const ctrl = this.vendorDetailsForm.get(field);
+        return !!(ctrl?.hasError(error) && ctrl?.touched);
+    }
+
     submitDetails() {
+        this.vendorDetailsForm.markAllAsTouched();
+        if (this.vendorDetailsForm.invalid) return;
+
         const formData = new FormData();
         const form = this.vendorDetailsForm.value
         const cityName = this.cities().find(x => x.id == form.cityName)?.name;

@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, EventEmitter, Input, Output } from "@angular/core";
+import { Component, EventEmitter, input, Input, Output } from "@angular/core";
 import { FormControl } from "@angular/forms";
 
 @Component({
@@ -12,6 +12,7 @@ import { FormControl } from "@angular/forms";
         <label for="license-upload"
             class=" upload   mt-4  cursor-pointer   rounded-lg p-4 text-center space-y-2 hover:bg-rose-50">
             @if(newfile?.size){
+
             <img [src]="file.value" alt="" width="100" height="100">
 
 
@@ -19,7 +20,11 @@ import { FormControl } from "@angular/forms";
                 {{newfile?.name}} </span>
             }@else {
 
-            <span class="flex flex-col text-3xl items-center justify-center mb-4 text-rose-900">
+                @if(imgUrl.length > 0){
+                <img [src]="imgUrl" alt="" width="100" height="100">
+                }
+                @else {
+                <span class="flex flex-col text-3xl items-center justify-center mb-4 text-rose-900">
                 <svg width="25" height="24" viewBox="0 0 25 24" fill="none"
                     xmlns="http://www.w3.org/2000/svg">
                     <path
@@ -40,6 +45,9 @@ import { FormControl } from "@angular/forms";
                 <span class="text-sm font-medium  text-rose-900">
                     Upload picture </span>
             </span>
+                }
+
+
             }
 
             <input id="license-upload" (change)="uploadFile($event)" type="file"
@@ -54,7 +62,7 @@ export class VendorUpload {
     newfile: File | undefined;
     @Input() file: FormControl = new FormControl();
     @Output() uploadedFile: EventEmitter<File> = new EventEmitter<File>();
-
+    @Input() imgUrl: string = '';
 
     uploadFile(event: any) {
         console.log(this.newfile?.name);

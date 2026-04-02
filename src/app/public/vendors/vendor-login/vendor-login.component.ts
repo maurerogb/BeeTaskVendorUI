@@ -1,61 +1,59 @@
-import { Component, inject, Inject } from '@angular/core';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
-import { PasswordModule } from 'primeng/password';
-import { RippleModule } from 'primeng/ripple';
-import { RegistrationBannerComponent } from "../vendor-registration/registration-banner/registration-banner.component";
-import { CommonModule } from '@angular/common';
 import { AccountService } from 'src/core/services/account.service';
+import { SmallLogoComponent } from '@/components/logo-sm';
+import { BowlComponent } from '@/components/svg-icon/bowl';
+import { FlyingChips } from '@/components/svg-icon/flying-chips';
+import { LegalFooterComponent } from '@/components/legal-footer/legal-footer.component';
 
 @Component({
     selector: 'app-vendor-login',
-    imports: [ButtonModule, CommonModule, ReactiveFormsModule,
-        CheckboxModule, InputTextModule, PasswordModule, FormsModule,
-        RouterModule, RippleModule, RegistrationBannerComponent],
-
+    imports: [ButtonModule, ReactiveFormsModule, InputTextModule, RouterModule, SmallLogoComponent, BowlComponent, FlyingChips, LegalFooterComponent],
     templateUrl: './vendor-login.component.html',
     styleUrl: './vendor-login.component.scss'
 })
 export class VendorLoginComponent {
 
     signinForm: FormGroup;
-private readonly accountService = inject(AccountService)
+    showPassword = false;
+    private readonly accountService = inject(AccountService);
 
-    constructor(private readonly fb: FormBuilder, private readonly router:Router) {
+    constructor(private readonly fb: FormBuilder, private readonly router: Router) {
         this.signinForm = this.fb.group({
-            userName: ['', [Validators.required, Validators.email]],
+            userName: ['', [Validators.required]],
             password: ['', [Validators.required, Validators.minLength(6)]]
         });
-        this.accountService.logout()
+        this.accountService.logout();
     }
 
-    passwordMatchValidator(form: FormGroup) {
-        const password = form.get('password')?.value;
-        const confirmPassword = form.get('confirmPassword')?.value;
-        return password === confirmPassword ? null : { mismatch: true };
+    togglePassword() {
+        this.showPassword = !this.showPassword;
+    }
+
+    isInvalid(field: string): boolean {
+        const ctrl = this.signinForm.get(field);
+        return !!(ctrl?.invalid && ctrl?.touched);
+    }
+
+    hasError(field: string, error: string): boolean {
+        const ctrl = this.signinForm.get(field);
+        return !!(ctrl?.hasError(error) && ctrl?.touched);
     }
 
     onSubmit() {
-        const form = this.signinForm.value
-        const userdata = {
-            'username': form.userName,
-            'password': form.password
-        }
-        console.log(userdata);
+        this.signinForm.markAllAsTouched();
+        if (this.signinForm.invalid) return;
 
-        this.accountService.login(userdata).subscribe({
-            next: resp=> {
-                if(resp.isSuccess){
-                    this.router.navigate(['/vendorside/overview'])
+        const form = this.signinForm.value;
+        this.accountService.login({ username: form.userName, password: form.password }).subscribe({
+            next: resp => {
+                if (resp.isSuccess) {
+                    this.router.navigate(['/vendorside/overview']);
                 }
-                console.log(resp);
-
             }
-        })
-
+        });
     }
-
 }

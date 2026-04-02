@@ -1,3 +1,27 @@
-.p-t {
-    padding: 20px;
+.verify-container {
+    background: radial-gradient(ellipse at bottom left, #5e1505 0%, #992409 35%, #c84314 60%, #e8722a 100%);
+    position: relative;
+}
+
+::ng-deep .otp-input {
+    .p-inputotp {
+        gap: 1rem;
+    }
+
+    .p-inputotp-input {
+        width: 3rem !important;
+        height: 3rem !important;
+        border-radius: 50% !important;
+        background: rgba(255, 255, 255, 0.9) !important;
+        border: none !important;
+        color: #330C03 !important;
+        font-size: 1.1rem !important;
+        font-weight: 700 !important;
+        text-align: center;
+
+        &:focus {
+            outline: 2px solid #FCB43A !important;
+            outline-offset: 2px;
+        }
+    }
 }

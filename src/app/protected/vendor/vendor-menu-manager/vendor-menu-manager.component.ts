@@ -25,16 +25,19 @@ import { Dialog } from "primeng/dialog";
 // import { AssociatedProduct } from '../../../types/product';
 import { TagModule } from 'primeng/tag';
 import { Data } from '@/types/user';
+import { FileUploadComponent } from "@/components/fileupload/fileupload.component";
+import { CancelComponent } from "@/components/cancel";
 
 @Component({
     selector: 'app-vendor-menu-manager',
     imports: [InputText, ReactiveFormsModule, Button, TextareaModule, SplitButton,
         ToggleSwitch, TableModule, TagModule, TabPanels, TabPanel, Tabs, TabList,
-        FormsModule, CommonModule, Tab, Select, Badge, NairaCurrencyPipe, TrimWordsPipe, Divider, Checkbox, Dialog],
+        FormsModule, CommonModule, Tab, Select, Badge, NairaCurrencyPipe, TrimWordsPipe, Divider, Checkbox, Dialog, FileUploadComponent, CancelComponent],
     templateUrl: './vendor-menu-manager.component.html',
     styleUrl: './vendor-menu-manager.component.scss'
 })
 export class VendorMenuManagerComponent implements OnInit {
+
     visible2: boolean = false;
     foodPicture: File | null = null;
     mainVision = signal<boolean>(false);
@@ -70,6 +73,9 @@ export class VendorMenuManagerComponent implements OnInit {
 
         this.getCategory();
 
+    }
+    closeVendorForm() {
+        this.visible2 = false;
     }
 
     saveAssProduct() {
@@ -249,7 +255,7 @@ export class VendorMenuManagerComponent implements OnInit {
         formData.append('ProductName', form.itemName);
         formData.append('Description', form.shortDescription);
         formData.append('TypeId', form.typeId);
-        formData.append('Id', form.id?? 0);
+        formData.append('Id', form.id ?? 0);
         if (this.foodPicture) {
             formData.append('PhotoFile', this.foodPicture);
         }

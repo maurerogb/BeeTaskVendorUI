@@ -16,10 +16,14 @@
                 "@schematics/angular:interceptor": {
                     "skipTests": true,
                     "path": "src/core/interceptors"
+                },
+                "@schematics/angular:guard": {
+                    "skipTests": true,
+                    "path": "src/core/guards"
                 }
             },
             "root": "",
-            "sourceRoot": "public",
+            "sourceRoot": "src",
             "prefix": "app",
             "architect": {
                 "build": {
@@ -40,11 +44,15 @@
                             {
                                 "glob": "**/*",
                                 "input": "public"
+                            },
+                            {
+                                "glob": "**/*",
+                                "input": "src/assets",
+                                "output": "assets"
                             }
                         ],
                         "styles": [
                             "src/styles.scss"
-                            // "https://fonts.googleapis.com/css2?family=Quicksand:wght@300..700&display=swap"
                         ],
                         "scripts": []
                     },
@@ -53,8 +61,8 @@
                             "budgets": [
                                 {
                                     "type": "initial",
-                                    "maximumWarning": "1mb",
-                                    "maximumError": "5mb"
+                                    "maximumWarning": "5mb",
+                                    "maximumError": "16mb"
                                 },
                                 {
                                     "type": "anyComponentStyle",

@@ -1,12 +1,9 @@
-import { NgModule } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { LayoutComponent } from "../vendor/layout/layout.component";
 
-
-
-@NgModule({
-  declarations: [],
-  imports: [
-    CommonModule
-  ]
-})
-export class AdminModule { }
+export default [
+    {path:'',component: LayoutComponent,
+        children:[
+            { path: '', redirectTo: 'overview', pathMatch: 'full' },
+        ]
+    }   
+]

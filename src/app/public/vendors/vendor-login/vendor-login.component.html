@@ -1,52 +1,87 @@
-<app-registration-banner [showLink]="false" class=" z-10 fixed "></app-registration-banner>
+<div class="login-container min-h-screen flex flex-col overflow-hidden">
 
-<div class="  container  ">
-    <div class=" flex flex-col wrapper gap-4 ">
-        <div class="gap-top-2 gap-bottom">
-            <div class=" register-header ">
-                <div class="m-0  font-semibold text-4xl font-bold justify-start">Welcome back!</div>
-                <!-- <div class="subtext">Join thousands of vendors delivering amazing meals through our platform.</div> -->
-            </div>
-            <div class="content-form" [formGroup]="signinForm">
+    <!-- Top right decoration -->
+    <div class="hidden lg:block absolute top-0 right-0 opacity-30 pointer-events-none">
+        <bt-flying-chips></bt-flying-chips>
+    </div>
 
-                <div class="flex flex-col mb-3 ">
-                    <div for="username" class="font-medium text-surface-900 dark:text-surface-0 mb-2 block">
-                        Usename
+    <!-- Top bar -->
+    <div class="flex justify-between items-center px-6 sm:px-10 py-4 z-10">
+         <bt-logo-sm></bt-logo-sm> 
+        
+        <span class="text-white text-sm">
+            Don't have an account?
+            <a routerLink="/vendor/onboarding/registration" class="text-[#fcb43a] font-semibold hover:underline">Register</a>
+        </span>
+    </div>
+
+    <!-- Main content -->
+    <div class="flex-1 flex items-center justify-center relative px-4 py-6">
+
+        <!-- Left decoration -->
+        <div class="hidden lg:block absolute -bottom-10 -left-10 opacity-80 pointer-events-none">
+            <bt-bowl></bt-bowl>
+        </div>
+
+        <!-- Form -->
+        <div class="w-full max-w-sm z-10">
+
+            <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Welcome back!</h1>
+            <p class="text-[#BDBCBC] text-sm mb-6">Login to manage your restaurant and orders.</p>
+
+            <form [formGroup]="signinForm" class="flex flex-col gap-4">
+
+                <!-- Username / Email -->
+                <div class="flex flex-col gap-1">
+                    <label class="text-white text-sm">User Name</label>
+                    <input type="text" formControlName="userName" placeholder="Galatigi"
+                        [class.ring-2]="isInvalid('userName')"
+                        [class.ring-red-400]="isInvalid('userName')"
+                        class="w-full bg-white/90 px-4 py-3 rounded-lg text-gray-800 text-sm outline-none focus:ring-2 focus:ring-orange-400">
+                    @if (hasError('userName', 'required')) {
+                        <span class="text-red-300 text-xs">User Name is required.</span>
+                    }
+                </div>
+
+                <!-- Password -->
+                <div class="flex flex-col gap-1">
+                    <label class="text-white text-sm">Password</label>
+                    <div class="flex bg-white/90 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-orange-400"
+                        [class.ring-2]="isInvalid('password')"
+                        [class.ring-red-400]="isInvalid('password')">
+                        <input type="password" autocomplete="current-password"
+                            [attr.type]="showPassword ? 'text' : 'password'"
+                            formControlName="password" placeholder="&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;"
+                            class="flex-1 bg-transparent px-4 py-3 text-gray-800 text-sm outline-none">
+                        <button type="button" (click)="togglePassword()"
+                            class="px-4 text-sm text-gray-500 hover:text-gray-700 shrink-0 font-medium">
+                            {{ showPassword ? 'Hide' : 'Show' }}
+                        </button>
                     </div>
-                    <input id="username" pSize="small" formControlName="userName" type="text" pInputText fluid />
-                </div>
-                <div class="flex flex-col mb-3  gap-bottom ">
-                    <label for="password" class="font-medium text-surface-900 dark:text-surface-0 mb-2 block">
-                        password
-                    </label>
-                    <input id="password" pSize="small" formControlName="password" type="password" pInputText fluid />
+                    @if (hasError('password', 'required')) {
+                        <span class="text-red-300 text-xs">Password is required.</span>
+                    }
+                    @if (hasError('password', 'minlength')) {
+                        <span class="text-red-300 text-xs">Password must be at least 6 characters.</span>
+                    }
                 </div>
 
-                    <button  rounded="true " class="wid-full gap-top"  pButton (click)="onSubmit()"  type="button">Login</button>
-
-                <div class="flex justify-between font-bold mt-3 gap-top">
-                    <span> <a routerLink="/vendor/onboarding/forgot-password">Forgot Passord</a> </span>
-                    <span> <a routerLink="/vendor/onboarding/registration">Register</a> </span>
+                <!-- Forgot password -->
+                <div class="text-right -mt-2">
+                    <a routerLink="/vendor/onboarding/forgot-password"
+                        class="text-[#FCB43A] text-xs hover:underline">Forgot Password?</a>
                 </div>
-            </div>
+
+                <!-- Submit -->
+                <button type="submit" (click)="onSubmit()"
+                    class="w-full bg-[#FCB43A] hover:bg-[#e6a230] active:bg-[#cc9020] text-white font-semibold py-3 rounded-full text-sm transition-colors">
+                    Login
+                </button>
+
+            </form>
         </div>
     </div>
+
+    <app-legal-footer agreement-text="By logging in you agree to our"></app-legal-footer>
+
 </div>
-
-<!--
-
-<div class=" container ">
-    <div class="flex flex-1 flex-col    items-center justify-center">
-        <div class=" sm:w-[30rem] card">
-            <div class="flex flex-col">
-
-                <div class="mb-2 ">
-                    <div class="m-0  font-semibold text-4xl">Welcome back!</div>
-
-                </div>
-            </div>
-
-        </div>
-    </div>
-
-</div> -->

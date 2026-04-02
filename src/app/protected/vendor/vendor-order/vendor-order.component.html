@@ -29,6 +29,8 @@
 
 
     <div class="my-6">
+
+        @if (customerOrder().length ) {
         <p-table [value]="customerOrder()" [tableStyle]="{ 'min-width': '50rem' }">
             <ng-template #header>
                 <tr class="bg-black">
@@ -54,6 +56,14 @@
                 </tr>
             </ng-template>
         </p-table>
+        }
+        @else {
+        <div class="flex  mt-8 border shadow rounded-lg bg-[#f3e7e4] justify-center items-center">
+            <div class="m-4 text-lg font-semibold ">
+                No Order Available
+            </div>
+        </div>
+        }
     </div>
 </div>
 <p-dialog [(visible)]="productDialog" [style]="{width: '650px'}" [modal]="true" class="p-fluid">
@@ -135,22 +145,22 @@
             <label class="font-medium text-xl">Items ordered</label>
 
             <table class="w-full  mt-3">
-                  <thead>
-                <tr class="text-left">
-            <th>Name</th>
+                <thead>
+                    <tr class="text-left">
+                        <th>Name</th>
 
                         <th>Quantity</th>
                         <th>Amount</th>
                     </tr>
-               </thead>
-               <tbody>
+                </thead>
+                <tbody>
                     <tr class="text-center">
 
                         <td>Spaghetti Bolognese</td>
                         <td>1</td>
                         <td>3500</td>
                     </tr>
-                    </tbody>
+                </tbody>
             </table>
         </div>
 

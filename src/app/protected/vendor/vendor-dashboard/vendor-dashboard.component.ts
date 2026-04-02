@@ -17,15 +17,17 @@ import { Dialog } from 'primeng/dialog';
 import { Router } from '@angular/router';
 import { CustomerOrder, OrderStatus } from '@/types/order';
 import { CommonModule } from '@angular/common';
+import {  EmptyTableCompnent } from "./components/emptytable";
+import { DateFilterComponent } from "@/components/date-filter/date-filter.component";
 
 @Component({
     selector: 'app-vendor-dashboard',
-    imports: [InputTextModule, FormsModule, SplitButton, Button, VendorStartisticCompnent, TableModule, CommonModule],
+    imports: [InputTextModule, FormsModule, SplitButton, Button, VendorStartisticCompnent, TableModule, CommonModule, DateFilterComponent],
     templateUrl: './vendor-dashboard.component.html',
     styleUrl: './vendor-dashboard.component.scss'
 })
 export class VendorDashboardComponent {
-    
+
     vendorService = inject(VendorService)
     orderService = inject(OrderService)
     accountService = inject(AccountService)
@@ -74,7 +76,7 @@ export class VendorDashboardComponent {
     }
 
     completeRegistration() {
-        this.router.navigate(["/vendorside/earnings"])
+        this.router.navigate(["/vendorside/settings/vendor-profile"])
     }
     getAllOrders() {
         this.orderService.getAllOrder().subscribe(res => {

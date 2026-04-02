@@ -4,14 +4,14 @@
             <div class="font-bold text-4xl pb-2">Dashboard Overview</div>
 
             <div class="text-xl md:text-lg w-full  ">
-               <div class="text-3xl font-semibold"> Welcome back</div>
+                <div class="text-3xl font-semibold"> Welcome back</div>
                 @if (currentVendor()) {
                 <span class="font-bold text-xl"> {{currentVendor().businessName}}</span>}
 
                 @if (hasDisplayPicture()) {
                 <div class=" flex flex-row justify-between items-center gap-x-4 h-28">
                     <div class="text-xl font-semibold">You have not completed the your registration.</div>
-                    <p-button  rounded="25" (click)="completeRegistration()" >Continue Registration</p-button>
+                    <p-button rounded="25" (click)="completeRegistration()">Continue Registration</p-button>
                 </div>
                 }
             </div>
@@ -19,7 +19,7 @@
 
         <div class="flex gap-x-4">
             <p-splitbutton rounded="25" class="rounded-md " label="Update Availabity" [model]="items"></p-splitbutton>
-            <p-button  (click)="gotoMenuManager()"  label="Add New Menu" rounded />
+            <p-button (click)="gotoMenuManager()" label="Add New Menu" rounded />
         </div>
     </div>
 
@@ -30,13 +30,13 @@
     <div class="flex justify-between items-center mt-8">
         <div class="font-bold text-2xl">Recent Order</div>
         <div class="flex flex-row  text-lg justify-between text-center">
-            <div class=" border bg-white shadow-md m-2 px-3 py-3"> <i class="pi pi-calendar mx-3"></i> 12th Auguest,
-                2025 </div>
+            <app-date-filter class="rounded-md"></app-date-filter>
             <div class="border bg-white shadow-md px-3 py-3 m-2"><i class="pi pi-filter mx-3"></i> Filter</div>
         </div>
     </div>
-        <!-- {{customerOrder() | json }} -->
+    <!-- {{customerOrder() | json }} -->
     <div class="my-6">
+        @if (customerOrder().length ) {
         <p-table [value]="customerOrder()" [tableStyle]="{ 'min-width': '50rem' }">
             <ng-template #header>
                 <tr class="bg-black">
@@ -50,17 +50,25 @@
                 </tr>
             </ng-template>
             <ng-template #body let-order>
-                <tr> 
+                <tr>
                     <td>{{order.orderCode}}</td>
                     <td>{{order.createdOn | date:'shortTime'}}</td>
                     <td>{{order.customer}}</td>
-                    <td>{{order.items[0].quantity}} {{order.items[0].productName  ?? 'food item' }}</td>
+                    <td>{{order.items[0].quantity}} {{order.items[0].productName ?? 'food item' }}</td>
                     <td>{{order.totalAmount}}</td>
                     <td>{{getOrderStatus(order.status)}}</td>
-                    <td> View  </td>
+                    <td> View </td>
                 </tr>
             </ng-template>
         </p-table>
+        }
+        @else {
+        <div class="flex  mt-8 border shadow rounded-lg bg-[#f3e7e4] justify-center items-center">
+            <div class="m-4 text-lg font-semibold ">
+                No Order Available
+            </div>
+        </div>
+        }
     </div>
 
 </div>

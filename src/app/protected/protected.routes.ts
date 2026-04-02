@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from 'src/core/guards/auth.guard';
 //import { LayoutComponent } from './vendor/layout/layout.component';
 
 export default [
@@ -6,7 +7,7 @@ export default [
     {
         path: '',
         children:[
-            { path: '', loadChildren:()=>import('./vendor/vendor.route')},
+            { path: '', canActivate: [authGuard], loadChildren:()=>import('./vendor/vendor.route')},
             ]
     },
 

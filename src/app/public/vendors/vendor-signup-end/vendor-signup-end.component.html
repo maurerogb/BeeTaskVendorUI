@@ -1,18 +1,23 @@
+<div class="signup-end-container min-h-screen flex flex-col overflow-hidden">
 
-<div class=" container">
-    <div class=" w-full min-h-screen flex items-start justify-center ">
-    <div  class="wrapper"  style="width: 450px;">
-        <div class="flex flex-col self-center h-screen items-center justify-center p-8 ">
-            <div class="flex item-center justify-center">
-                <app-logo  ></app-logo>
-            </div>
-            <div class=" mt-8 text-center gap-4">
-                <span class="text-4xl  font-bold  ">🎉Thanks for signing up! </span>
-                <div class="text-red-700 mb-4 text-p-color mt-4 font-normal ">Our team is reviewing your application. You’ll get a confirmation email shortly. In the meantime, feel free to explore the dashboard.</div>
-                <button (click)="submitDone()" pButton pRipple rounded  class="w-full bg-p mt-4 px-4" label="Explore Dashboard."></button>
-            </div>
+    <!-- Main content -->
+    <div class="flex-1 flex flex-col items-center justify-center px-6 pt-20 text-center z-10">
+        <h1 class="text-3xl sm:text-4xl font-bold text-white mb-4">
+            🎉 Thanks for signing up!
+        </h1>
+        <p class="text-[#BDBCBC] text-sm sm:text-base max-w-sm mb-8">
+            Our team is reviewing your application. You'll get a confirmation email shortly.
+            In the meantime, feel free to explore the dashboard.
+        </p>
+        <button type="button" (click)="submitDone()"
+            class="bg-[#FCB43A] hover:bg-[#e6a230] active:bg-[#cc9020] text-white font-semibold px-16 py-3 rounded-full text-sm transition-colors">
+            Explore Dashboard.
+        </button>
+    </div>
 
-        </div>
+    <!-- Bottom decoration -->
+    <div class="w-full mt-auto">
+        <bt-3-bulgers></bt-3-bulgers>
     </div>
-    </div>
+
 </div>

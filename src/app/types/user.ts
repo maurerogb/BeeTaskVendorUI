@@ -51,6 +51,9 @@ export interface Data {
 
 
 export interface VendorDetails {
+    CuisineType: string;
+    businessPhone: string;
+    RestaurantBio: string;
     uuid:            string;
     businessName:    string;
     businessTypeId:  number;
@@ -68,7 +71,7 @@ export interface VendorDetails {
     openDays:        string;
     displayPicture:  string;
     prepTime:        string;
-    rating:          number;    
+    rating:          number;
     vendorId:         number;
 }
 

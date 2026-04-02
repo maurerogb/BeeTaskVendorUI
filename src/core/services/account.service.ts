@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { BaseService } from './base.service';
 import { UserLogin } from '@/types/user';
 import { tap } from 'rxjs';
@@ -14,6 +14,9 @@ export class AccountService {
     public userDetails = signal<any>({})
     constructor(private readonly http: BaseService, private readonly router: Router) { }
 
+    private token = signal<string | null>(
+        localStorage.getItem('token')
+    );
     register(data: any) {
         return this.http.post('Account/Registrationweb', data);
     }
@@ -30,20 +33,15 @@ export class AccountService {
     }
 
     login(data: any) {
-        return this.http.post<UserLogin>('Account/Login', data)
-            .pipe(
-                tap(user => {
-                    if (user) {
-                        this.currentUser.set(user)
-                        localStorage.setItem('user', JSON.stringify(user))
-                    }
-                })
-            );
+        return this.http.post<UserLogin>('Account/Login', data).pipe(
+            tap(user => this.setUser(user))
+        );
     }
+
     getcurrentUser() {
         console.log(this.currentUser());
 
-        if (!this.currentUser()) {
+        if (!this.currentUser() || null) {
             let sd = localStorage.getItem('signup-details');
             if (sd !== null) {
                 const user_signup = JSON.parse(sd) ?? ''
@@ -56,6 +54,29 @@ export class AccountService {
             }
 
         }
+    }
+
+    isAuthenticated = computed(() => {
+        const t = this.token();
+        return !!t && !this.isTokenExpired(t);
+    });
+
+    getToken() {
+        return this.token();
+    }
+    setUser(user: UserLogin) {
+        this.currentUser.set(user);
+        localStorage.setItem('user', JSON.stringify(user));
+        this.token.set(user.token);
+    }
+    isTokenExpired(token: string): boolean {
+        const { exp } = this.decodeJwt(token);
+        return Date.now() >= exp * 1000;
+    }
+
+    decodeJwt(token: string): any {
+        const payload = token.split('.')[1];
+        return JSON.parse(atob(payload));
     }
 
     logout() {
