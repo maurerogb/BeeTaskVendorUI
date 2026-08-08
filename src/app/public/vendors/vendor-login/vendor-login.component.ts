@@ -1,3 +1,4 @@
+import { MessageService } from 'primeng/api';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -12,6 +13,7 @@ import { LegalFooterComponent } from '@/components/legal-footer/legal-footer.com
 @Component({
     selector: 'app-vendor-login',
     imports: [ButtonModule, ReactiveFormsModule, InputTextModule, RouterModule, SmallLogoComponent, BowlComponent, FlyingChips, LegalFooterComponent],
+
     templateUrl: './vendor-login.component.html',
     styleUrl: './vendor-login.component.scss'
 })
@@ -20,11 +22,12 @@ export class VendorLoginComponent {
     signinForm: FormGroup;
     showPassword = false;
     private readonly accountService = inject(AccountService);
+    messageService = inject(MessageService);
 
     constructor(private readonly fb: FormBuilder, private readonly router: Router) {
         this.signinForm = this.fb.group({
-            userName: ['', [Validators.required]],
-            password: ['', [Validators.required, Validators.minLength(6)]]
+            userName: ['', [Validators.required, Validators.minLength(6)]],
+            password: ['', [Validators.required]]
         });
         this.accountService.logout();
     }
@@ -49,10 +52,25 @@ export class VendorLoginComponent {
 
         const form = this.signinForm.value;
         this.accountService.login({ username: form.userName, password: form.password }).subscribe({
-            next: resp => {
+            next: (resp: any) => {
                 if (resp.isSuccess) {
                     this.router.navigate(['/vendorside/overview']);
+                } else {
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Login Failed',
+                        detail: resp.message,
+                        life: 4000
+                    });
                 }
+            },
+            error: (err) => {
+                this.messageService.add({
+                    severity: 'error',
+                    summary: 'Login Failed',
+                    detail: err?.error?.message ?? 'Something went wrong. Please try again.',
+                    life: 4000
+                });
             }
         });
     }

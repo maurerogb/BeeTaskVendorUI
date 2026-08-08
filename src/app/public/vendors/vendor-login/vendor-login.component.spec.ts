@@ -1,4 +1,7 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MessageService } from 'primeng/api';
 
 import { VendorLoginComponent } from './vendor-login.component';
 
@@ -8,6 +11,7 @@ describe('VendorLoginComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideRouter([]), MessageService],
       imports: [VendorLoginComponent]
     })
     .compileComponents();

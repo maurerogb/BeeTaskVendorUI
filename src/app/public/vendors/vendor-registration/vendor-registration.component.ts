@@ -69,13 +69,21 @@ export class VendorRegistrationComponent {
     newVendorForm: FormGroup;
     hidePassword: any;
 
+    onPhoneNumberInput(event: Event) {
+        const input = event.target as HTMLInputElement;
+        const digitsOnly = input.value.replace(/\D/g, '').slice(0, 10);
+        if (digitsOnly !== input.value) {
+            this.newVendorForm.get('phoneNumber')?.setValue(digitsOnly);
+        }
+    }
+
     constructor(private readonly fb: FormBuilder, private readonly route: Router) {
         this.newVendorForm = this.fb.group({
-            fullName: ['', [Validators.required]],
-            userName: ['', [Validators.required]],
+            fullName: ['', [Validators.required, Validators.minLength(6)]],
+            userName: ['', [Validators.required, Validators.minLength(6)]],
             emailAddress: ['', [Validators.required, Validators.email]],
-            phoneNumber: ['', [Validators.required]],
-            password: ['', [Validators.required, Validators.minLength(6)]]
+            phoneNumber: ['', [Validators.required, Validators.pattern(/^\d{1,10}$/)]],
+            password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$/)]]
         }
         );
         localStorage.removeItem('signup-details')

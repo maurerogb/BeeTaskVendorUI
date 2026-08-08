@@ -43,6 +43,8 @@
                         class="w-full bg-white/90 px-4 py-3 rounded-lg text-gray-800 text-sm outline-none focus:ring-2 focus:ring-orange-400">
                     @if (hasError('fullName', 'required')) {
                         <span class="text-red-300 text-xs">Full name is required.</span>
+                    } @else if (hasError('fullName', 'minlength')) {
+                        <span class="text-red-300 text-xs">Full name must be at least 6 characters.</span>
                     }
                 </div>
 
@@ -70,11 +72,14 @@
                         <div class="flex items-center px-3 gap-1 border-r border-gray-300 text-sm text-gray-700 shrink-0 select-none">
                             🇳🇬 <span class="text-gray-500 text-xs">+234</span>
                         </div>
-                        <input type="tel" formControlName="phoneNumber" placeholder="000-0909-0900"
+                        <input type="tel" inputmode="numeric" formControlName="phoneNumber" placeholder="0000000000"
+                            maxlength="10" (input)="onPhoneNumberInput($event)"
                             class="flex-1 bg-transparent px-3 py-3 text-gray-800 text-sm outline-none">
                     </div>
                     @if (hasError('phoneNumber', 'required')) {
                         <span class="text-red-300 text-xs">Phone number is required.</span>
+                    } @else if (hasError('phoneNumber', 'pattern')) {
+                        <span class="text-red-300 text-xs">Phone number must be digits only, up to 10 digits.</span>
                     }
                 </div>
 
@@ -87,6 +92,8 @@
                         class="w-full bg-white/90 px-4 py-3 rounded-lg text-gray-800 text-sm outline-none focus:ring-2 focus:ring-orange-400">
                     @if (hasError('userName', 'required')) {
                         <span class="text-red-300 text-xs">User name is required.</span>
+                    } @else if (hasError('userName', 'minlength')) {
+                        <span class="text-red-300 text-xs">User name must be at least 6 characters.</span>
                     }
                 </div>
 
@@ -107,7 +114,9 @@
                     @if (hasError('password', 'required')) {
                         <span class="text-red-300 text-xs">Password is required.</span>
                     } @else if (hasError('password', 'minlength')) {
-                        <span class="text-red-300 text-xs">Password must be at least 6 characters.</span>
+                        <span class="text-red-300 text-xs">Password must be at least 8 characters.</span>
+                    } @else if (hasError('password', 'pattern')) {
+                        <span class="text-red-300 text-xs">Password must include uppercase, lowercase, a number, and a special character.</span>
                     }
                 </div>
 

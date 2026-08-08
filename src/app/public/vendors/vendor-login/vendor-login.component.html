@@ -1,3 +1,4 @@
+
 <div class="login-container min-h-screen flex flex-col overflow-hidden">
 
     <!-- Top right decoration -->
@@ -40,6 +41,8 @@
                         class="w-full bg-white/90 px-4 py-3 rounded-lg text-gray-800 text-sm outline-none focus:ring-2 focus:ring-orange-400">
                     @if (hasError('userName', 'required')) {
                         <span class="text-red-300 text-xs">User Name is required.</span>
+                    } @else if (hasError('userName', 'minlength')) {
+                        <span class="text-red-300 text-xs">User name must be at least 6 characters.</span>
                     }
                 </div>
 
@@ -60,9 +63,6 @@
                     </div>
                     @if (hasError('password', 'required')) {
                         <span class="text-red-300 text-xs">Password is required.</span>
-                    }
-                    @if (hasError('password', 'minlength')) {
-                        <span class="text-red-300 text-xs">Password must be at least 6 characters.</span>
                     }
                 </div>
 
