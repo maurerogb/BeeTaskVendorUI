@@ -13,6 +13,8 @@ import { VendorService } from 'src/core/services/vendor.service';
 import { BowlComponent } from '@/components/svg-icon/bowl';
 import { FlyingChips } from '@/components/svg-icon/flying-chips';
 import { LegalFooterComponent } from '@/components/legal-footer/legal-footer.component';
+import { phoneNumberValidator, sanitizePhoneNumberInput } from 'src/core/validators/phone.validator';
+import { notSameCharacterValidator } from 'src/core/validators/username.validator';
 
 @Component({
     selector: 'app-vendor-details',
@@ -38,7 +40,6 @@ export class VendorDetailsComponent implements OnInit {
 
     getCities(id: number) {
         console.log('lgaid', id);
-
         this.countryService.getCities(id).subscribe({
             next: ((resp:any) => {
                 if (resp.result.responseCode == 0) {
@@ -50,7 +51,6 @@ export class VendorDetailsComponent implements OnInit {
                 console.log(err);
             },
         })
-
     }
     getlga(id: number) {
         this.countryService.getLGA(id).subscribe({
@@ -147,6 +147,14 @@ export class VendorDetailsComponent implements OnInit {
         })
     }
 
+    onPhoneNumberInput(event: Event) {
+        const input = event.target as HTMLInputElement;
+        const digitsOnly = sanitizePhoneNumberInput(input.value);
+        if (digitsOnly !== input.value) {
+            this.vendorDetailsForm.get('phoneNumber')?.setValue(digitsOnly);
+        }
+    }
+
     onLicenseSelected(event: Event) {
         const fileInput = event.target as HTMLInputElement;
         if (fileInput.files && fileInput.files.length > 0) {
@@ -164,9 +172,9 @@ export class VendorDetailsComponent implements OnInit {
     }
     constructor(private fb: FormBuilder, private readonly router: Router) {
         this.vendorDetailsForm = this.fb.group({
-            restaurantName: ['', [Validators.required]],
-            businessAddress: ['', [Validators.required]],
-            phoneNumber: ['', [Validators.required, Validators.pattern(/^(\+?\d{1,4})?\s?\d{9,10}$/)]],
+            restaurantName: ['', [Validators.required, Validators.minLength(3), notSameCharacterValidator()]],
+            businessAddress: ['', [Validators.required, Validators.minLength(3), notSameCharacterValidator()]],
+            phoneNumber: ['', [Validators.required, phoneNumberValidator()]],
             stateName: ['', [Validators.required]],
             cityName: ['', [Validators.required]],
             lgaName: ['', [Validators.required]],

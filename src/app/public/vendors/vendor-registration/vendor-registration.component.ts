@@ -12,6 +12,9 @@ import { SmallLogoComponent } from "@/components/logo-sm";
 import { BowlComponent } from '@/components/svg-icon/bowl';
 import { FlyingChips } from '@/components/svg-icon/flying-chips';
 import { LegalFooterComponent } from '@/components/legal-footer/legal-footer.component';
+import { emailValidator } from 'src/core/validators/email.validator';
+import { notSameCharacterValidator } from 'src/core/validators/username.validator';
+import { phoneNumberValidator, sanitizePhoneNumberInput } from 'src/core/validators/phone.validator';
 
 @Component({
     selector: 'app-vendor-registration',
@@ -36,7 +39,7 @@ export class VendorRegistrationComponent {
 
     signUp() {
         console.log(this.newVendorForm.value);
-        
+
         this.newVendorForm.markAllAsTouched();
         if (this.newVendorForm.invalid) return;
 
@@ -44,19 +47,31 @@ export class VendorRegistrationComponent {
         data.regSource = 2;
         this.accountService.register(data).subscribe({
             next: ((res: any) => {
+                if (res.isSuccess) {
+                    this.messageService.add({
+                        severity: 'info',
+                        summary: 'OTP',
+                        detail: 'Your OTP is ' + res.data.otpNo,
+                        life: 6000
+                    });
+                    this.accountService.userDetails.set(data)
+                    this.accountService.phoneNumber.set(data.phoneNumber)
+                    this.route.navigate(['/vendor/onboarding/verify-phone-number'])
+                } else {
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Error',
+                        detail: res.message,
+                        life: 6000
+                    });
+                }
+            }
 
-                this.messageService.add({
-                    severity: 'info',
-                    summary: 'OTP',
-                    detail: 'Your OTP is ' + res.data.otpNo,
-                    life: 6000
-                });
-                this.accountService.userDetails.set(data)
-                this.accountService.phoneNumber.set(data.phoneNumber)
-                this.route.navigate(['/vendor/onboarding/verify-phone-number'])
-            }),
+
+            ),
             error(err) {
-                console.log(err);
+
+                console.log(err.error.message);
             },
         })
 
@@ -71,7 +86,7 @@ export class VendorRegistrationComponent {
 
     onPhoneNumberInput(event: Event) {
         const input = event.target as HTMLInputElement;
-        const digitsOnly = input.value.replace(/\D/g, '').slice(0, 10);
+        const digitsOnly = sanitizePhoneNumberInput(input.value);
         if (digitsOnly !== input.value) {
             this.newVendorForm.get('phoneNumber')?.setValue(digitsOnly);
         }
@@ -80,9 +95,9 @@ export class VendorRegistrationComponent {
     constructor(private readonly fb: FormBuilder, private readonly route: Router) {
         this.newVendorForm = this.fb.group({
             fullName: ['', [Validators.required, Validators.minLength(6)]],
-            userName: ['', [Validators.required, Validators.minLength(6)]],
-            emailAddress: ['', [Validators.required, Validators.email]],
-            phoneNumber: ['', [Validators.required, Validators.pattern(/^\d{1,10}$/)]],
+            userName: ['', [Validators.required, Validators.minLength(6), notSameCharacterValidator()]],
+            emailAddress: ['', [Validators.required, emailValidator()]],
+            phoneNumber: ['', [Validators.required, phoneNumberValidator()]],
             password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$/)]]
         }
         );

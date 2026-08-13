@@ -1,4 +1,4 @@
-<div class="gradient-container min-h-screen flex flex-col overflow-hidden">
+<div class="gradient-container min-h-screen flex flex-col overflow-hidden pb-8">
 
     <!-- Top bar -->
     <div class="flex justify-between items-center px-6 sm:px-10 py-4 z-10">
@@ -78,7 +78,7 @@
                     </div>
                     @if (hasError('phoneNumber', 'required')) {
                         <span class="text-red-300 text-xs">Phone number is required.</span>
-                    } @else if (hasError('phoneNumber', 'pattern')) {
+                    } @else if (hasError('phoneNumber', 'phoneNumber')) {
                         <span class="text-red-300 text-xs">Phone number must be digits only, up to 10 digits.</span>
                     }
                 </div>
@@ -94,6 +94,8 @@
                         <span class="text-red-300 text-xs">User name is required.</span>
                     } @else if (hasError('userName', 'minlength')) {
                         <span class="text-red-300 text-xs">User name must be at least 6 characters.</span>
+                    } @else if (hasError('userName', 'sameCharacter')) {
+                        <span class="text-red-300 text-xs">User name cannot be the same character repeated.</span>
                     }
                 </div>
 
