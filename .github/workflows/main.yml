@@ -2,7 +2,7 @@ name: Deploy Vendor (Angular)
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 concurrency:
@@ -36,8 +36,13 @@ jobs:
           # angular.json outputPath = dist/beetask, "browser": "" (no subfolder)
           OUT=dist/beetask
           if [ ! -f "$OUT/index.html" ]; then
-            echo "Expected $OUT/index.html but it is missing. Found under dist/:"
-            find dist -maxdepth 3 2>/dev/null || echo "(no dist folder)"
+            echo "Expected $OUT/index.html but it is missing."
+            echo "--- outputPath as the runner sees it (angular.json) ---"
+            grep -n -A3 '"outputPath"' angular.json || true
+            echo "--- index.html files outside node_modules/src ---"
+            find . -name index.html -not -path './node_modules/*' \
+              -not -path './src/*' -not -path './.git/*' -not -path './.angular/*' || true
+            echo "--- top level ---"; ls -la
             exit 1
           fi
           echo "Packaging $OUT"; ls "$OUT"
