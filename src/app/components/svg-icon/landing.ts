@@ -63,12 +63,13 @@ export class RideRouteComponent {
 
 @Component({
     selector: 'bt-two-bg',
+    host: { class: 'block w-full' },
     imports: [],
     template:
 
     `
 
-<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="352" viewBox="0 0 1440 352" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" class="block w-full h-auto" preserveAspectRatio="xMidYMax meet" viewBox="0 0 1440 352" fill="none">
 <g clip-path="url(#clip0_63_9177)">
 <circle cx="163" cy="265" r="211" fill="#D5A399"/>
 <circle cx="1398" cy="211" r="211" fill="#FEF0D8"/>
