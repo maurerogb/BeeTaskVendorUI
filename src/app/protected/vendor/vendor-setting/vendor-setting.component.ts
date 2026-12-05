@@ -17,7 +17,7 @@ export class VendorSettingComponent {
         { key: 'location', label: 'Restaurant Location' },
         { key: 'notifications', label: 'Notification Preferences' },
         { key: 'account-security', label: 'Account Security' },
-        { key: 'order-deal', label: 'Order & Deal Settings' },
+        { key: 'bank-details', label: 'Bank Details' },
     ];
 
     active = 'account'; // default active item

@@ -118,7 +118,7 @@ export class OrderDealComponent implements OnInit, OnDestroy {
         });
 
         this.vendorService.getVendorInfo();
-        const minAmount = this.vendorService.vendorinfo()[0]
+        const minAmount = this.vendorService.vendorinfo();
         this.minOrderForm.patchValue({'minimumOrderValue' : minAmount?.minOrderValue})
     }
 

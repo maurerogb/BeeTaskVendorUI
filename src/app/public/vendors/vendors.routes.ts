@@ -17,6 +17,7 @@ export default [
             { path: 'vendor-reg-complete', loadComponent: () => import('./vendor-signup-end/vendor-signup-end.component').then((c) => c.VendorSignupEndComponent) },
 
             { path: 'forgot-password', loadComponent: () => import('./forgot-password/forgot-password.component').then((c) => c.ForgotPasswordComponent) },
+            { path: 'change-password', loadComponent: () => import('./change-password/change-password.component').then((c) => c.ChangePasswordComponent) },
 
         ]
     }

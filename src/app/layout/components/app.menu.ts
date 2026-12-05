@@ -38,15 +38,25 @@ export class AppMenu {
                     icon: 'pi pi-fw pi-bolt',
                     routerLink: ['/vendorside/menu-management']
                 },
-                // {
-                //     label: 'Earnings',
-                //     icon: 'pi pi-fw pi-bolt',
-                //     routerLink: ['/vendorside/earnings']
-                // },
+                {
+                    label: 'Ratings',
+                    icon: 'pi pi-fw pi-star',
+                    routerLink: ['/vendorside/ratings']
+                },
                 {
                     label: 'Report',
                     icon: 'pi pi-fw pi-bolt',
                     routerLink: ['/vendorside/report']
+                },
+                {
+                    label: 'Payout',
+                    icon: 'pi pi-fw pi-wallet',
+                    routerLink: ['/vendorside/payout']
+                },
+                {
+                    label: 'Order & Deal Settings',
+                    icon: 'pi pi-fw pi-tag',
+                    routerLink: ['/vendorside/order-deal']
                 }
             ]
         },

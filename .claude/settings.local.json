@@ -2,7 +2,21 @@
   "permissions": {
     "allow": [
       "Bash(npx ng:*)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\maure\\\\Documents\\\\Projects\\\\beetask\" -Directory)",
+      "Bash(Select-Object Name)",
+      "Bash(find /c/Users/maure -name \"Beetask.Solution.sln\" -o -name \"BeeTask.sln\" 2>/dev/null)",
+      "Read(//c/Users/maure/**)",
+      "PowerShell(Get-ChildItem -Path \"c:\\\\Users\\\\maure\\\\Documents\\\\Projects\\\\beetask\\\\src\\\\app\\\\protected\\\\vendor\" -Recurse | Where-Object { $_.PSIsContainer } | Select-Object -ExpandProperty FullName)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\maure\\\\Documents\\\\Projects\\\\beetask\\\\src\\\\app\\\\protected\\\\vendor\" -Recurse)",
+      "Bash(Select-Object FullName)",
+      "Bash(npx tsc *)",
+      "Bash(npx ng *)",
+      "Bash(grep -i \"FAILED$\")",
+      "Bash(grep -A 15 \"FAILED$\")"
     ]
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true
   }
 }

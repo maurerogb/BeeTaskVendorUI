@@ -10,6 +10,8 @@ import { VendorReportComponent } from './vendor-report/vendor-report.component';
 import { PayoutComponent } from './payout/payout.component';
 import { DateFilterComponent } from '@/components/date-filter/date-filter.component';
 import { VendorSettingComponent } from './vendor-setting/vendor-setting.component';
+import { VendorRatingComponent } from './vendor-rating/vendor-rating.component';
+import { OrderDealComponent } from './vendor-setting/order-deal/order-deal.component';
 
 
 export default [
@@ -23,6 +25,8 @@ export default [
             {path:'report', component: VendorReportComponent},
             {path:'payout', component: PayoutComponent},
             {path:'date-filter', component: DateFilterComponent},
+            {path:'ratings', component: VendorRatingComponent},
+            {path:'order-deal', component: OrderDealComponent},
 
             {path:'settings',
                 loadChildren:()=> import('./vendor-setting/vendor.route')

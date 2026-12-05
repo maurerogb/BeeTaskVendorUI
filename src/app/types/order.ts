@@ -46,6 +46,10 @@ export interface CustomerOrder {
     customerId: number
     vendor: any
     customer: any
+    riderName: string
+    riderId: number
+    deliveryAddress: string
+    orderNote: string
     isActive: boolean
     createdOn: string
     updatedOn: string
@@ -67,10 +71,12 @@ export interface Item {
     productName: any
 }
 
- export enum OrderStatus
-    {
-        Pending,
-        Receviced,
-        Dispatch,
-        Delivered
-    }
+export enum OrderStatus {
+    Pending = 0,
+    Confirmed = 1,
+    Processing = 2,
+    Rider_Assigned = 3,
+    Dispatch = 4,
+    In_Transit = 5,
+    Delivered = 6
+}

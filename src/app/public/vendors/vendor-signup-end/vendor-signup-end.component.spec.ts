@@ -1,3 +1,5 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { VendorSignupEndComponent } from './vendor-signup-end.component';
@@ -8,6 +10,7 @@ describe('VendorSignupEndComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideRouter([])],
       imports: [VendorSignupEndComponent]
     })
     .compileComponents();

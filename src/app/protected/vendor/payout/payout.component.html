@@ -1,49 +1,175 @@
-<div class="flex justify-between payout-banner mt-6 h-[47px]">
-
-    <div class="">
-        <div class="font-bold text-xl">This Week’s Payout <span class="font-bold text-2xl">₦45,000</span></div>
-        <div class="mt-2">All payout is made every week on Friday’s</div>
-    </div>
-    <div class="">
-        <div class="flex flex-row">
-            <label class="mt-2 font-bold" for="">Payment Date</label>
-            <div class=" border cursor-pointer bg-white shadow-md m-2 px-3 py-3"> <i class="pi pi-calendar mx-3"></i>
-                {{today | ordinalDate}} </div>
+<!-- Summary Banner -->
+<div class="payout-banner flex justify-between mt-6 rounded-xl">
+    <div>
+        <div class="font-bold text-xl">
+            Pending Payout
+            <span class="amount">&#8358;{{ getPendingAmount() | number:'1.2-2' }}</span>
         </div>
-        <div class="flex flex-row justify-end">
-            <label class="mt-2 font-bold " for="">Bank</label>
-            <div class=" border cursor-pointer bg-white shadow-md m-2 px-3 py-3">Bank {{bankAccount | maskNumber}}
-            </div>
+        <div class="mt-2 text-sm text-gray-600">
+            Schedule: <strong>{{ getFrequencyLabel() }}</strong>
+        </div>
+        <div class="mt-1 text-sm text-gray-500">
+            Next payout: <strong>{{ getNextPayoutDate() | date:'EEEE, MMM d, y' }}</strong>
+        </div>
+    </div>
+
+    <div class="flex flex-col items-end gap-3">
+        <div class="bank-pill">
+            <i class="pi pi-credit-card mr-2"></i>
+            @let vendorInfo =  vendorDetails();
+            @if (vendorInfo?.accountNumber) {
+                <span>{{ vendorInfo?.bankName }} &mdash; {{ vendorInfo?.accountNumber!| maskNumber }}</span>
+            } @else {
+                <span class="text-gray-400">No bank details set</span>
+            }
+        </div>
+        <div class="flex gap-2">
+            <button pButton
+                severity="secondary"
+                size="small"
+                icon="pi pi-clock"
+                label="Change Frequency"
+                (click)="openFrequencyDialog()">
+            </button>
+            <button pButton
+                severity="secondary"
+                size="small"
+                icon="pi pi-building-columns"
+                label="Update Bank"
+                (click)="openBankDialog()">
+            </button>
         </div>
     </div>
 </div>
-<div class="flex justify-between mt-6">
-    <label class="font-bold text-xl">Payout History Table</label>
-    <div class="flex flex-row">
-        <input type="text" [size]="'small'" class="search-input mr-6" pInputText />
-        <div class="rounded-md border cursor-pointer pt-3 px-4 flex items-center justify-between shadow-md bg-white">
-            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M5 10H15M2.5 5H17.5M7.5 15H12.5" stroke="#344054" stroke-width="1.67" stroke-linecap="round"
-                    stroke-linejoin="round" />
-            </svg>
-            <span class="ml-2 font-bold">Filters</span>
-        </div>
-    </div>
-</div>
 
-<div class="mt-12">
-    <p-table [tableStyle]="{ 'min-width': '50rem' }">
+<!-- Payout History -->
+<div class="mt-8">
+    <div class="flex justify-between items-center mb-4">
+        <h2 class="font-bold text-xl">Payout History</h2>
+    </div>
+
+    <p-table
+        [value]="payouts()"
+        [loading]="loading()"
+        [tableStyle]="{ 'min-width': '50rem' }"
+        styleClass="p-datatable-sm">
+
         <ng-template #header>
-            <tr class="bg-black">
+            <tr>
+                <th>Code</th>
                 <th>Date</th>
                 <th>Amount</th>
+                <th>Transactions</th>
+                <th>Frequency</th>
                 <th>Status</th>
+                <th>Reference</th>
             </tr>
         </ng-template>
-        <ng-template #body let-product>
-            <tr>
 
+        <ng-template #body let-p>
+            <tr>
+                <td class="font-mono text-sm">{{ p.payoutCode }}</td>
+                <td>{{ p.initiatedAt | date:'MMM d, y' }}</td>
+                <td class="font-semibold">&#8358;{{ p.totalAmount | number:'1.2-2' }}</td>
+                <td>{{ p.transactionCount }}</td>
+                <td>{{ getFrequencyLabel() }}</td>
+                <td>
+                    <p-tag
+                        [value]="getStatusLabel(p.status)"
+                        [severity]="getStatusSeverity(p.status)">
+                    </p-tag>
+                </td>
+                <td class="text-sm text-gray-500">{{ p.payoutReference ?? '&mdash;' }}</td>
+            </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+            <tr>
+                <td colspan="7" class="text-center py-10 text-gray-400">
+                    <i class="pi pi-inbox text-3xl block mb-2"></i>
+                    No payout records yet.
+                </td>
             </tr>
         </ng-template>
     </p-table>
 </div>
+
+<!-- Change Frequency Dialog -->
+<p-dialog
+    header="Change Payout Frequency"
+    [(visible)]="showFrequencyDialog"
+    [modal]="true"
+    [style]="{ width: '420px' }">
+
+    <div class="flex flex-col gap-4 py-2">
+        <p class="text-sm text-gray-500">
+            Select your preferred payout schedule. Changes require admin approval before taking effect.
+        </p>
+        <p-select
+            [options]="frequencyOptions"
+            [(ngModel)]="selectedFrequency"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select frequency"
+            appendTo="body"
+            class="w-full">
+        </p-select>
+        @if (config()) {
+            <div class="text-xs text-gray-400">
+                Current schedule: <strong>{{ getFrequencyLabel() }}</strong>
+            </div>
+        }
+    </div>
+
+    <ng-template #footer>
+        <button pButton label="Cancel" severity="secondary" (click)="showFrequencyDialog = false"></button>
+        <button pButton label="Submit Request" [loading]="submitting()" (click)="submitFrequencyRequest()"></button>
+    </ng-template>
+</p-dialog>
+
+<!-- Update Bank Details Dialog -->
+<p-dialog
+    header="Update Bank Details"
+    [(visible)]="showBankDialog"
+    [modal]="true"
+    [style]="{ width: '460px' }">
+
+    <form [formGroup]="bankForm" class="flex flex-col gap-4 py-2">
+        <div class="flex flex-col gap-1">
+            <label class="font-medium text-sm">Bank Name</label>
+            <input pInputText formControlName="bankName" placeholder="e.g. Zenith Bank" class="w-full" />
+            @if (isInvalid('bankName')) {
+                <small class="text-red-500">Bank name is required.</small>
+            }
+        </div>
+
+        <!-- <div class="flex flex-col gap-1">
+            <label class="font-medium text-sm">Bank Code</label>
+            <input pInputText formControlName="bankCode" placeholder="e.g. 057" class="w-full" />
+            @if (isInvalid('bankCode')) {
+                <small class="text-red-500">Bank code is required.</small>
+            }
+        </div> -->
+
+        <div class="flex flex-col gap-1">
+            <label class="font-medium text-sm">Account Number</label>
+            <input pInputText formControlName="accountNumber" placeholder="10-digit account number" maxlength="10" class="w-full" />
+            @if (isInvalid('accountNumber')) {
+                <small class="text-red-500">Enter a valid 10-digit account number.</small>
+            }
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label class="font-medium text-sm">Account Name</label>
+            <input pInputText formControlName="accountName" placeholder="As it appears on your bank statement" class="w-full" />
+            @if (isInvalid('accountName')) {
+                <small class="text-red-500">Account name is required.</small>
+            }
+        </div>
+    </form>
+
+    <ng-template #footer>
+        <button pButton label="Cancel" severity="secondary" (click)="showBankDialog = false"></button>
+        <button pButton label="Save Details" [loading]="submitting()" (click)="submitBankDetails()"></button>
+    </ng-template>
+</p-dialog>

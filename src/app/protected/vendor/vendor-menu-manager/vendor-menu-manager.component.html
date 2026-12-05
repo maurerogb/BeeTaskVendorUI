@@ -46,6 +46,7 @@
                     <!-- <th>Item Name</th> -->
                     <th>Short Description</th>
                     <th>Amount</th>
+                    <th>Quantity</th>
                     <th>Category</th>
                     <th>Main Type</th>
                     <th>Status</th>
@@ -60,6 +61,7 @@
                     </td>
                     <td>{{product.description | trimWords:5}}</td>
                     <td>{{product.price | nairaCurrency}}</td>
+                    <td>{{product.quantity}}</td>
                     <td>{{product.categoryName}}</td>
                     <td>{{product.menuTypeName}}</td>
                     <td>
@@ -211,6 +213,12 @@
                                     Price
                                 </label>
                                 <input formControlName="price" id="price" pSize="small" type="text" pInputText fluid />
+                            </div>
+                            <div class="  col-span-6 mb-3 ">
+                                <label for="quantity" class="font-medium text-surface-900 dark:text-surface-0 mb-1 block">
+                                    Quantity
+                                </label>
+                                <input formControlName="quantity" id="quantity" pSize="small" type="text" pInputText fluid />
                             </div>
                             <div class=" flex items-center col-span-6 mt-4">
                                 <span id="switch2" class="mr-3">Available</span>

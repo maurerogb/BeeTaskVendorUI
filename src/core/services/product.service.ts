@@ -32,11 +32,11 @@ export class ProductService {
     toggleAllProductAvailabity(uuid: string, status: boolean) {
         return this.http.get<ApiResponse<Product[]>>(`Product/ToggleAllProductAvailabity/VendorId/${uuid}/status/${status}`)
     }
-    getProduct(vendorId: any) {
-        return this.http.get<ApiResponse<Product[]>>(`Product/vendor/${vendorId}`)
+    getProduct() {
+        return this.http.get<ApiResponse<Product[]>>(`Product/vendor`)
     }
-    getNonMainProduct(vendorId: any) {
-        return this.http.get<ApiResponse<OtherProducts[]>>(`Product/GetNonMainProduct/vendor/${vendorId}`)
+    getNonMainProduct() {
+        return this.http.get<ApiResponse<OtherProducts[]>>(`Product/GetNonMainProduct`)
     }
     saveAssociatedProduct(assProducts: any) {
         return this.http.post<ApiResponse<OtherProducts[]>>(`Product/AddAssociatedProduct`, assProducts)

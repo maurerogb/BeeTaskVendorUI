@@ -1,16 +1,16 @@
-import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig } from '@angular/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideRouter, withEnabledBlockingInitialNavigation, withInMemoryScrolling } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { appRoutes } from './app.routes';
 import Material from '@primeng/themes/material';
 import { definePreset } from '@primeng/themes';
+import { MessageService } from 'primeng/api';
 import { apihttpInterceptor } from './core/interceptors/apihttp.interceptor';
 import { LoaderInterceptor } from './core/interceptors/loader.interceptor';
-import { LoaderService } from './core/services/loader.service';
-import { MessageService } from 'primeng/api';
-import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { unauthorizedInterceptor } from './core/interceptors/unauthorized.interceptor';
+// import { errorInterceptor } from './core/interceptors/error.interceptor';
 
 const MyPreset = definePreset(Material, {
     semantic: {
@@ -40,7 +40,7 @@ export const appConfig: ApplicationConfig = {
             }),
             withEnabledBlockingInitialNavigation()
         ),
-        provideHttpClient(withFetch(), withInterceptors([apihttpInterceptor,  LoaderInterceptor,errorInterceptor])),
+        provideHttpClient(withFetch(), withInterceptors([apihttpInterceptor, LoaderInterceptor, unauthorizedInterceptor])),
         provideAnimationsAsync(),
         providePrimeNG({
             ripple: true,

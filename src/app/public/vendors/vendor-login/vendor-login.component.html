@@ -8,8 +8,8 @@
 
     <!-- Top bar -->
     <div class="flex justify-between items-center px-6 sm:px-10 py-4 z-10">
-         <bt-logo-sm></bt-logo-sm> 
-        
+         <bt-logo-sm></bt-logo-sm>
+
         <span class="text-white text-sm">
             Don't have an account?
             <a routerLink="/vendor/onboarding/registration" class="text-[#fcb43a] font-semibold hover:underline">Register</a>
@@ -20,7 +20,7 @@
     <div class="flex-1 flex items-center justify-center relative px-4 py-6">
 
         <!-- Left decoration -->
-        <div class="hidden lg:block absolute -bottom-10 -left-10 opacity-80 pointer-events-none">
+        <div class="hidden lg:block absolute -bottom-4 -left-10 opacity-80 pointer-events-none">
             <bt-bowl></bt-bowl>
         </div>
 
@@ -43,6 +43,8 @@
                         <span class="text-red-300 text-xs">User Name is required.</span>
                     } @else if (hasError('userName', 'minlength')) {
                         <span class="text-red-300 text-xs">User name must be at least 6 characters.</span>
+                    } @else if (hasError('userName', 'sameCharacter')) {
+                        <span class="text-red-300 text-xs">User name cannot be the same character repeated.</span>
                     }
                 </div>
 

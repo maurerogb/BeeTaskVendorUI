@@ -11,6 +11,7 @@ import { BadgeModule } from 'primeng/badge';
 import { LogoComponent } from "@/public/component/logo/logo.component";
 import { NotificationBellComponent } from "./notification-bell";
 import { AccountService } from 'src/core/services/account.service';
+import { SignalRService } from 'src/core/services/signalr.service';
 import { Popover, PopoverModule } from 'primeng/popover';
 @Component({
     selector: '[app-topbar]',
@@ -39,8 +40,13 @@ import { Popover, PopoverModule } from 'primeng/popover';
          <div class="layout-topbar-end">
             <div class="text-[#1F0702] text-2xl font-bold">Vendor</div>
             <div class="flex items-center flex-row gap-3">
-            <div class="bg-white p-3">
+            <div class="bg-white p-3 relative">
                 <app-bell></app-bell>
+                @if (signalRService.unreadCount() > 0) {
+                    <span class="absolute top-1 right-1 bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 flex items-center justify-center px-1 leading-none">
+                        {{ signalRService.unreadCount() > 99 ? '99+' : signalRService.unreadCount() }}
+                    </span>
+                }
             </div>
                 <div class="flex flex-row">
                     <!-- <img [src]="" alt=""> -->
@@ -99,7 +105,8 @@ import { Popover, PopoverModule } from 'primeng/popover';
 })
 export class AppTopbar {
     layoutService = inject(LayoutService);
-    accountService = inject(AccountService)
+    accountService = inject(AccountService);
+    signalRService = inject(SignalRService);
     @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
     @ViewChild('op') op!: Popover;
     @ViewChild('menuButton') menuButton!: ElementRef<HTMLButtonElement>;

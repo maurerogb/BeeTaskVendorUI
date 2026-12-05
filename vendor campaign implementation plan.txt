@@ -1,0 +1,353 @@
+Vendor Campaign Discount System — Implementation Plan (As Built)
+================================================================
+
+ARCHITECTURAL DECISION: Extend VendorService (not a new microservice)
+-----------------------------------------------------------------------
+Campaigns are logically owned by Vendors. VendorService already has VendorDbContext,
+JWT claims infrastructure, and the repository/service pattern. OrderServiceAPI interacts
+with campaigns read-only at checkout via a single typed HttpClient call to VendorService.
+
+
+STEP 1 — ADD ENUMS TO SHAREDLIBRARY                                        STATUS: DONE
+-------------------------------------
+New file: SharedLibrary/Enums/CampaignEnums.cs
+
+  Three enums added to the SharedLibrary.Enums namespace so both VendorService
+  and OrderServiceAPI can reference them without cross-project coupling:
+    - DiscountType      (Percentage, FixedAmount)
+    - CampaignStatus    (Draft, Active, Paused, Expired, Cancelled)
+    - EligibilityRule   (None, NewCustomersOnly, MinimumPurchaseAmount, NewCustomerAndMinPurchase)
+
+
+STEP 2 — DOMAIN ENTITIES IN VendorService                                  STATUS: DONE
+-------------------------------------------
+
+New file: VendorService/Domain/Entities/VendorCampaign.cs
+  Core campaign entity with [Table("VendorCampaigns")].
+  Key fields: Id, CampaignCode (e.g. CAMP-000001-0001), VendorId, Name, Description,
+  StartDate, EndDate, DiscountType, DiscountValue (decimal 18,2), Status, EligibilityRule,
+  MinPurchaseAmount, TotalUsageLimit, PerUserUsageLimit, CurrentUsageCount, IsActive,
+  CreatedOn, UpdatedOn.
+  Navigation properties to Vendor, ICollection<CampaignProduct>, ICollection<CampaignUsageLog>.
+
+New file: VendorService/Domain/Entities/CampaignProduct.cs
+  Join table [Table("CampaignProducts")] linking a campaign to applicable products.
+  Fields: Id, CampaignId, ProductId, ProductName (denormalized snapshot at campaign creation).
+
+New file: VendorService/Domain/Entities/CampaignUsageLog.cs
+  Audit + fraud detection table [Table("CampaignUsageLogs")].
+  Fields: Id, CampaignId, CustomerId, CustomerUuId, OrderCode, DiscountApplied (decimal 18,2),
+  OrderTotalBeforeDiscount (decimal 18,2), UsedOn, IpAddress, IsFlagged, FraudNote.
+
+
+STEP 3 — UPDATE VendorDbContext                                             STATUS: DONE
+---------------------------------
+Modified: VendorService/Infrastructure/Data/VendorDbContext.cs
+
+  Added three DbSet properties: VendorCampaigns, CampaignProducts, CampaignUsageLogs.
+
+  OnModelCreating additions:
+    - VendorCampaign -> Vendor: cascade delete
+    - VendorCampaign -> CampaignProducts: cascade delete
+    - VendorCampaign -> CampaignUsageLogs: restrict delete (preserves audit trail)
+    - Composite index on (VendorId, Status) — active campaign query hot path
+    - Index on EndDate — expiry filtering
+    - Index on (CampaignId, CustomerId) in CampaignUsageLogs — per-user limit lookups
+
+
+STEP 4 — REPOSITORY LAYER                                                  STATUS: DONE
+---------------------------
+
+New file: VendorService/Application/Contract/ICampaignRepository.cs
+  Namespace: VendorService.Applications.Contract
+  Extends IBaseRepository<VendorCampaign>.
+  Additional methods:
+    - GetActiveCampaignsByVendorAsync(vendorId)          filters Active + not expired + includes CampaignProducts
+    - GetCampaignsByVendorAsync(vendorId)                all campaigns for a vendor (IsActive = true)
+    - GetUsageCountByCustomerAsync(campaignId, customerId)
+    - GetUsageLogsAsync(campaignId)
+    - LogUsageAsync(CampaignUsageLog log)
+    - IncrementUsageCountAsync(campaignId)               uses ExecuteUpdateAsync to avoid race conditions
+    - OrderCodeAlreadyUsedAsync(campaignId, orderCode)   idempotency check
+
+New file: VendorService/Infrastructure/Repository/CampaignRepository.cs
+  Namespace: VendorService.Infrastructure.Repository
+  Implements ICampaignRepository. Follows the same constructor injection pattern as VendorRepository.
+  DeleteAsync performs a soft delete (sets IsActive = false) rather than a hard delete.
+  Note: requires "using SharedLibrary.Enums;" for CampaignStatus reference.
+
+
+STEP 5 — SERVICE LAYER                                                      STATUS: DONE
+------------------------
+
+New file: VendorService/Application/Services/Contract/ICampaignService.cs
+  Namespace: VendorService.Applications.Services.Contract
+
+  Methods:
+    CreateCampaignAsync(request)            Creates campaign as Draft; generates CampaignCode
+    UpdateCampaignAsync(id, request)        Edits; invalidates cache if was Active
+    ActivateCampaignAsync(id)               Sets Status = Active; invalidates cache
+    DeactivateCampaignAsync(id)             Sets Status = Paused; invalidates cache
+    DeleteCampaignAsync(id)                 Soft delete; invalidates cache
+    GetCampaignsByVendorAsync()             Scoped to authenticated vendor via AppUserClaims
+    GetCampaignByIdAsync(id)               Includes CampaignProducts and UsageLogs
+    GetCampaignPerformanceAsync(id)         Returns TotalUsageCount, TotalRevenueImpact, UniqueCustomers
+    GetUsageLogsAsync(campaignId)          Audit/admin view
+    GetApplicableCampaignsAsync(...)        Cache-first -> DB -> eligibility filter -> sorted by discount desc
+    ValidateAndApplyCampaignAsync(request)  Full re-validation + increment + audit log
+
+New file: VendorService/Application/Services/CampaignService.cs
+  Namespace: VendorService.Applications.Services
+  Constructor: ICampaignRepository, IVendor, AppUserClaims, IMemoryCache, ILogger<CampaignService>, IConfiguration
+
+  Caching (IMemoryCache, NOT Redis — no external dependency required):
+    Cache key pattern: "campaigns:vendor:{vendorId}:active"
+    TTL: 5 minutes
+    Invalidated on: Activate, Deactivate, Update (if was Active), Delete
+    NOT invalidated on IncrementUsageCount — limit checks always hit the DB live
+
+  Eligibility checks in GetApplicableCampaignsAsync (in-memory after cache/DB fetch):
+    1. NewCustomersOnly      caller passes isNewCustomer flag
+    2. MinimumPurchaseAmount orderTotal >= campaign.MinPurchaseAmount
+    3. NewCustomerAndMinPurchase both conditions above must be true
+    4. TotalUsageLimit       campaign.CurrentUsageCount < limit
+    5. PerUserUsageLimit     live DB count per customer < limit
+    6. Product match         empty CampaignProducts list = all products;
+                             otherwise at least one productId must be in the list
+    Result sorted by CalculatedDiscountAmount descending (best deal first)
+
+  Fraud detection in ValidateAndApplyCampaignAsync:
+    Counts all CampaignUsageLog entries for the CustomerId across ALL campaigns
+    of the same VendorId in the last 24 hours. If count >= FraudThreshold
+    (config "Campaign:FraudThreshold", default 10) then IsFlagged = true and
+    FraudNote is written on the log entry. Soft flag only — usage is not blocked.
+
+  Idempotency guard in ValidateAndApplyCampaignAsync:
+    Before inserting, checks OrderCodeAlreadyUsedAsync. If the OrderCode already
+    exists in the logs for this campaign, returns the existing discount amount
+    without inserting a duplicate. Protects against retry on network timeout.
+
+  Vendor ownership guard on all write operations:
+    Resolves authenticated vendor from AppUserClaims.UserId (UUID).
+    Asserts campaign.VendorId == vendor.Id.
+    Returns ResponseService.ERROR with "Unauthorized: You do not own this campaign."
+
+
+STEP 6 — DTOs + MAPPER                                                      STATUS: DONE
+------------------------
+
+New file: VendorService/Application/Dto/CampaignDto.cs
+  Namespace: VendorService.Applications.Dto
+  DTOs:
+    CreateCampaignRequestDto    name, description, dates, discount type/value, eligibility rule,
+                                min purchase, usage limits, applicable product IDs + names
+    UpdateCampaignRequestDto    extends CreateCampaignRequestDto, adds Id
+    CampaignResponseDto         full view returned to vendor management UI
+    CampaignSummaryDto          lightweight checkout view; includes CalculatedDiscountAmount
+    CampaignPerformanceDto      TotalUsageCount, TotalRevenueImpact, UniqueCustomers
+    ApplyCampaignRequestDto     CampaignId, CustomerId, CustomerUuId, OrderCode, OrderTotal,
+                                IsNewCustomer, ProductIds, IpAddress
+    ApplyCampaignResponseDto    CampaignId, DiscountAmount, FinalOrderTotal
+    CheckoutCampaignRequestDto  sent by OrderServiceAPI as query params to /applicable endpoint
+    CampaignUsageLogDto         audit log view
+
+New file: VendorService/Application/Dto/ObjectMapper/CampaignMapper.cs
+  Namespace: VendorService.Applications.Dto.ObjectMapper
+  Static extension methods following the VendorMapper pattern:
+    ToEntity(dto, vendorId, campaignCode)   -> VendorCampaign (maps ApplicableProductIds to CampaignProducts)
+    ToDto(entity)                           -> CampaignResponseDto
+    ToDto(IEnumerable<VendorCampaign>)      -> IEnumerable<CampaignResponseDto>
+    ToSummaryDto(entity, orderTotal)        -> CampaignSummaryDto
+      Percentage: CalculatedDiscountAmount = orderTotal * DiscountValue / 100
+      FixedAmount: CalculatedDiscountAmount = Math.Min(DiscountValue, orderTotal)
+    ToDto(CampaignUsageLog)                 -> CampaignUsageLogDto
+    ToDto(IEnumerable<CampaignUsageLog>)    -> IEnumerable<CampaignUsageLogDto>
+
+
+STEP 7 — CONTROLLER                                                         STATUS: DONE
+---------------------
+
+New file: VendorService/Controllers/CampaignController.cs
+  Namespace: VendorService.Controllers
+  Route: [Route("api/[controller]")]  Constructor: ICampaignService
+
+  HTTP Method  Route                          Auth          Description
+  -----------  -----------------------------  ------------  ------------------------------------
+  POST         /api/Campaign                  [Authorize]   Create campaign (starts as Draft)
+  PUT          /api/Campaign/{id}             [Authorize]   Edit campaign
+  PUT          /api/Campaign/{id}/activate    [Authorize]   Activate campaign
+  PUT          /api/Campaign/{id}/deactivate  [Authorize]   Deactivate campaign
+  DELETE       /api/Campaign/{id}             [Authorize]   Soft delete (IsActive = false)
+  GET          /api/Campaign                  [Authorize]   Get all campaigns for auth'd vendor
+  GET          /api/Campaign/{id}             [Authorize]   Get single campaign
+  GET          /api/Campaign/{id}/performance [Authorize]   Usage count + revenue impact
+  GET          /api/Campaign/{id}/logs        [Authorize]   Audit usage log
+  GET          /api/Campaign/applicable       No auth       Internal — called by OrderServiceAPI
+  POST         /api/Campaign/apply            No auth       Internal — called by OrderServiceAPI
+
+  Response pattern follows VendorsController: BadRequest(res) on ERROR, Ok(res) on SUCCESS.
+
+
+STEP 8 — DI REGISTRATION                                                    STATUS: DONE
+--------------------------
+Modified: VendorService/Infrastructure/DI/ServiceContainer.cs
+
+  Added inside AddInfrastructureService:
+    services.AddMemoryCache()
+    services.AddScoped<ICampaignRepository, CampaignRepository>()
+    services.AddScoped<ICampaignService, CampaignService>()
+
+  No additional NuGet packages required — IMemoryCache is part of Microsoft.AspNetCore.App.
+
+
+STEP 9 — OrderServiceAPI INTEGRATION AT CHECKOUT                            STATUS: DONE
+-------------------------------------------------
+
+New file: OrderServiceAPI/Infrastructure/HttpClients/CampaignHttpClient.cs
+  Namespace: OrderServiceAPI.Infrastructure.HttpClients
+  Typed HttpClient wrapper. Methods:
+    GetApplicableCampaignsAsync(vendorId, customerId, orderTotal, isNewCustomer, productIds)
+      -> GET /api/Campaign/applicable  (query string params)
+      -> returns List<CampaignSummaryDto> or empty list on failure (non-throwing)
+    ApplyCampaignAsync(request)
+      -> POST /api/Campaign/apply
+      -> returns ApplyCampaignResponseDto? or null on failure (non-throwing)
+  Errors are caught, logged via ILogger, and return safe empty/null values
+  so a campaign failure never breaks the order flow.
+
+New file: OrderServiceAPI/Application/Dto/CampaignIntegrationDto.cs
+  Namespace: OrderServiceAPI.Application.Dto
+  Duplicates 3 lightweight DTOs (CampaignSummaryDto, ApplyCampaignRequestDto,
+  ApplyCampaignResponseDto) to avoid compile-time coupling across microservice boundaries.
+
+Modified: OrderServiceAPI/Domain/Entities/CustomerOrder.cs
+  Added 3 fields:
+    int? CampaignId          — nullable, null when no campaign applied
+    double DiscountAmount    — defaults to 0; [Precision(18,2)]
+    double FinalAmount       — TotalAmount - DiscountAmount; [Precision(18,2)]
+
+Modified: OrderServiceAPI/Application/Dto/ShoppingCartDto.cs (ShoppingCartRequestDto)
+  Added:
+    int? SelectedCampaignId  — client passes this to request a campaign discount
+    string? CustomerUuId     — forwarded to VendorService for audit log
+
+Modified: OrderServiceAPI/Application/Services/ShoppingCartService.cs
+  Constructor now also receives CampaignHttpClient.
+  In AddCart, per order:
+    1. TotalAmount is calculated as before
+    2. FinalAmount defaults to TotalAmount (no discount)
+    3. If request.SelectedCampaignId has a value:
+       a. Calls CampaignHttpClient.ApplyCampaignAsync with the generated OrderCode
+       b. If a valid ApplyCampaignResponseDto is returned:
+            CampaignId     = SelectedCampaignId
+            DiscountAmount = applyResult.DiscountAmount (cast to double)
+            FinalAmount    = applyResult.FinalOrderTotal (cast to double)
+    4. NotifyVendorNewOrder now uses FinalAmount (not TotalAmount) as the order value
+  Failure of the campaign call is non-breaking — order proceeds with FinalAmount = TotalAmount.
+
+Modified: OrderServiceAPI/Infrastructure/DI/ServiceContainer.cs
+  Added typed HttpClient registration:
+    services.AddHttpClient<CampaignHttpClient>(client => {
+        client.BaseAddress = new Uri(config["ServiceUrls:VendorService"] ?? "http://localhost:7006")
+    })
+
+
+STEP 10 — APPSETTINGS ADDITIONS                                             STATUS: DONE
+--------------------------------
+
+OrderServiceAPI/appsettings.json — added:
+  "ServiceUrls": { "VendorService": "http://localhost:7006" }
+  "Campaign":    { "FraudThreshold": 10 }
+
+  Update VendorService URL to the Azure hostname before deploying to production.
+
+
+STEP 11 — GatewayService ROUTING                                            STATUS: DONE
+---------------------------------
+Modified: GatewayService/appsettings.json
+
+  Three routes added under ReverseProxy.Routes pointing to the existing Vendor_API cluster:
+    CampaignApplicableRoute  /api/Campaign/applicable     (specific — listed before catch-all)
+    CampaignApplyRoute       /api/Campaign/apply          (specific — listed before catch-all)
+    CampaignRoute            /api/Campaign/{**catch-all}  (all other campaign endpoints)
+
+  No new cluster entry needed — routes reuse the existing Vendor_API cluster
+  which points to https://btlvendorapiservice.azurewebsites.net in production
+  and http://localhost:7006 locally.
+
+
+STEP 12 — EF CORE MIGRATIONS                                                STATUS: PENDING
+-------------------------------
+These commands must be run manually from the terminal:
+
+  # From VendorService directory
+  dotnet ef migrations add AddCampaignDiscountSystem
+  dotnet ef database update
+    Creates tables: VendorCampaigns, CampaignProducts, CampaignUsageLogs
+    Creates indexes: (VendorId, Status), EndDate, (CampaignId, CustomerId)
+
+  # From OrderServiceAPI directory
+  dotnet ef migrations add AddCampaignFieldsToOrder
+  dotnet ef database update
+    Adds columns to CustomerOrder: CampaignId (nullable int), DiscountAmount, FinalAmount
+
+
+COMPLETE FILE INVENTORY
+-------------------------
+
+New files — VendorService (10):
+  VendorService/Domain/Entities/VendorCampaign.cs
+  VendorService/Domain/Entities/CampaignProduct.cs
+  VendorService/Domain/Entities/CampaignUsageLog.cs
+  VendorService/Application/Contract/ICampaignRepository.cs
+  VendorService/Infrastructure/Repository/CampaignRepository.cs
+  VendorService/Application/Services/Contract/ICampaignService.cs
+  VendorService/Application/Services/CampaignService.cs
+  VendorService/Application/Dto/CampaignDto.cs
+  VendorService/Application/Dto/ObjectMapper/CampaignMapper.cs
+  VendorService/Controllers/CampaignController.cs
+
+New files — OrderServiceAPI (2):
+  OrderServiceAPI/Infrastructure/HttpClients/CampaignHttpClient.cs
+  OrderServiceAPI/Application/Dto/CampaignIntegrationDto.cs
+
+New files — SharedLibrary (1):
+  SharedLibrary/Enums/CampaignEnums.cs
+
+Modified files (8):
+  VendorService/Infrastructure/Data/VendorDbContext.cs        3 DbSets + OnModelCreating relationships/indexes
+  VendorService/Infrastructure/DI/ServiceContainer.cs         IMemoryCache, ICampaignRepository, ICampaignService
+  OrderServiceAPI/Domain/Entities/CustomerOrder.cs            CampaignId, DiscountAmount, FinalAmount
+  OrderServiceAPI/Application/Dto/ShoppingCartDto.cs          SelectedCampaignId, CustomerUuId
+  OrderServiceAPI/Application/Services/ShoppingCartService.cs CampaignHttpClient injected; discount applied in AddCart
+  OrderServiceAPI/Infrastructure/DI/ServiceContainer.cs       CampaignHttpClient typed HttpClient registered
+  OrderServiceAPI/appsettings.json                            ServiceUrls:VendorService, Campaign:FraudThreshold
+  GatewayService/appsettings.json                             3 Campaign routes under ReverseProxy.Routes
+
+Pending (EF migrations — run manually):
+  VendorService/Migrations/{timestamp}_AddCampaignDiscountSystem.cs
+  OrderServiceAPI/Migrations/{timestamp}_AddCampaignFieldsToOrder.cs
+
+
+DEVIATIONS FROM ORIGINAL PLAN
+-------------------------------
+1. IMemoryCache used instead of Redis.
+   Reason: avoids StackExchange.Redis NuGet dependency and Redis server setup.
+   The cache key structure and TTL/invalidation logic are identical; swapping to
+   Redis later requires only changing the IMemoryCache injection to IConnectionMultiplexer
+   and updating the get/set calls in CampaignService.
+
+2. CampaignCode format changed to CAMP-{vendorId:D6}-{ticks mod 10000:D4}.
+   Reason: VendorService does not expose a shared sequence counter for campaigns.
+   This produces a unique, readable code without an extra DB round-trip.
+
+3. OrderServiceAPI does not call GetApplicableCampaignsAsync at checkout.
+   Reason: campaign selection is done client-side (SelectedCampaignId is passed in
+   the request). VendorService re-validates all eligibility conditions inside
+   ValidateAndApplyCampaignAsync before accepting the application, so there is no
+   security gap from skipping the pre-fetch step on the server side.
+
+4. ShoppingCartRequestDto was modified rather than OrderDto.
+   Reason: SelectedCampaignId is a checkout-time input, not an order output field.
+   The CustomerOrder entity itself stores the result (CampaignId, DiscountAmount,
+   FinalAmount) which is what the order response DTOs need.

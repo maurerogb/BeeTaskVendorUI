@@ -1,3 +1,5 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RegistrationBannerComponent } from './registration-banner.component';
@@ -8,6 +10,7 @@ describe('RegistrationBannerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideRouter([])],
       imports: [RegistrationBannerComponent]
     })
     .compileComponents();

@@ -1,4 +1,8 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideAnimations } from '@angular/platform-browser/animations';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MessageService } from 'primeng/api';
 
 import { VendorRegistrationComponent } from './vendor-registration.component';
 
@@ -8,6 +12,7 @@ describe('VendorRegistrationComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideRouter([]), provideAnimations(), MessageService],
       imports: [VendorRegistrationComponent]
     })
     .compileComponents();

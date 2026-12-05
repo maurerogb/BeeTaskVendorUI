@@ -2,12 +2,17 @@ import { Routes } from '@angular/router';
 import { AppLayout } from '@/layout/components/app.layout';
 import { LayoutComponent } from '@/protected/vendor/layout/layout.component';
 import { LandingPageComponent } from '@/public/landing-page/landing-page.component';
+import { CompanyComponent } from '@/public/company/company.component';
 
 export const appRoutes: Routes = [
     {
         path: '',
         component: LandingPageComponent,
 
+    },
+    {
+        path: 'company',
+        component: CompanyComponent,
     },
     {
         path: 'admin',

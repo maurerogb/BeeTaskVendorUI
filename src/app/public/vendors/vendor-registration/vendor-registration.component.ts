@@ -13,8 +13,10 @@ import { BowlComponent } from '@/components/svg-icon/bowl';
 import { FlyingChips } from '@/components/svg-icon/flying-chips';
 import { LegalFooterComponent } from '@/components/legal-footer/legal-footer.component';
 import { emailValidator } from 'src/core/validators/email.validator';
+import { nameValidator } from 'src/core/validators/name.validator';
 import { notSameCharacterValidator } from 'src/core/validators/username.validator';
 import { phoneNumberValidator, sanitizePhoneNumberInput } from 'src/core/validators/phone.validator';
+import { passwordComplexityValidator } from 'src/core/validators/password.validator';
 
 @Component({
     selector: 'app-vendor-registration',
@@ -94,11 +96,11 @@ export class VendorRegistrationComponent {
 
     constructor(private readonly fb: FormBuilder, private readonly route: Router) {
         this.newVendorForm = this.fb.group({
-            fullName: ['', [Validators.required, Validators.minLength(6)]],
+            fullName: ['', [Validators.required, Validators.minLength(6), nameValidator()]],
             userName: ['', [Validators.required, Validators.minLength(6), notSameCharacterValidator()]],
             emailAddress: ['', [Validators.required, emailValidator()]],
             phoneNumber: ['', [Validators.required, phoneNumberValidator()]],
-            password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$/)]]
+            password: ['', [Validators.required, Validators.minLength(8), passwordComplexityValidator()]]
         }
         );
         localStorage.removeItem('signup-details')

@@ -25,6 +25,7 @@ export interface Product {
     typeId: number
     suk: any
     price: number
+    quantity: number
     instock: boolean
     isActive: boolean
     imgUrl: string

@@ -9,6 +9,7 @@ import { SmallLogoComponent } from '@/components/logo-sm';
 import { BowlComponent } from '@/components/svg-icon/bowl';
 import { FlyingChips } from '@/components/svg-icon/flying-chips';
 import { LegalFooterComponent } from '@/components/legal-footer/legal-footer.component';
+import { notSameCharacterValidator } from 'src/core/validators/username.validator';
 
 @Component({
     selector: 'app-vendor-login',
@@ -26,7 +27,7 @@ export class VendorLoginComponent {
 
     constructor(private readonly fb: FormBuilder, private readonly router: Router) {
         this.signinForm = this.fb.group({
-            userName: ['', [Validators.required, Validators.minLength(6)]],
+            userName: ['', [Validators.required, Validators.minLength(6), notSameCharacterValidator()]],
             password: ['', [Validators.required]]
         });
         this.accountService.logout();

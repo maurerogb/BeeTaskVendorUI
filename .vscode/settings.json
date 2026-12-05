@@ -1,0 +1,7 @@
+{
+    "htmlhint.options": {
+        "attr-case": false,
+        "no-implicit-input-type": false,
+        "no-raw-characters": false
+    }
+}

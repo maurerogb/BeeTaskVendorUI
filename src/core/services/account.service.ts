@@ -20,6 +20,24 @@ export class AccountService {
     register(data: any) {
         return this.http.post('Account/Registrationweb', data);
     }
+
+    vendorChangePassword(data: any) {
+        return this.http.put('Account/vendor-change-password', data);
+    }
+
+    updateProfile(data: any) {
+        return this.http.put('Account/update-profile', data);
+    }
+
+    forgotPassword(username: string) {
+        return this.http.put(`Account/forgot-password/${username}`, null);
+    }
+
+    resetPassword(data: any) {
+        return this.http.put(`Account/validate-reset-password-token`, data);
+    }
+
+
     validateOtp(data: any) {
         return this.http.post('Account/validate-otp-web', data)
             .pipe(

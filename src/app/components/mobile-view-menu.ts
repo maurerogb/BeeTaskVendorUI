@@ -21,10 +21,10 @@ import { RouterLink } from '@angular/router';
                 <div routerLink="vendor/onboarding/login"
                     class="fixed left-0 w-screen bg-[rgb(255,243,241)] shadow-md z-50 flex flex-col py-2"
                     [style.top.px]="dropdownTop">
-                    <a routerLink="/" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">Home</a>
-                    <a routerLink="/" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">FAQ's</a>
-                    <a routerLink="/" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">Contact</a>
-                    <a routerLink="/" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">Company</a>
+                    <a routerLink="/" fragment="home" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">Home</a>
+                    <a routerLink="/" fragment="faq" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">FAQ's</a>
+                    <a routerLink="/" fragment="contact" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">Contact</a>
+                    <a routerLink="/company" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">Company</a>
                     <div class="border-t border-[#EBD3CE] mx-6 my-1"></div>
                     <a routerLink="/vendor/onboarding/login" (click)="close()" class="px-6 py-3 text-gray-800 hover:bg-[#EBD3CE] font-medium text-sm">Login</a>
                     <a routerLink="/vendor/onboarding/registration" (click)="close()" class="mx-6 my-2 py-3 text-white bg-[#992409] hover:bg-[#7a1c07] font-medium text-sm text-center rounded-full">Get Started</a>

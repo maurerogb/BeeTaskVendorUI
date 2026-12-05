@@ -1,0 +1,39 @@
+<div class="flex items-center justify-between mt-3 gap-2 p-2">
+    @if (!fileUrl()) {
+        <span class="text-sm font-medium">{{ label() }}</span>
+    } @else {
+        <span></span>
+    }
+    <span class="text-xs font-semibold px-2 py-1 rounded-full" [class]="statusClass()">
+        {{ statusLabel() }}
+    </span>
+</div>
+
+@if (showUpload()) {
+    <div class="flex items-center justify-between gap-4 bg-[#EBD3CE] p-3 rounded-md">
+        <div class="flex items-center gap-2 min-w-0">
+            @if (fileUrl()) {
+                <i class="pi pi-file text-sm text-[#7a4040]"></i>
+                <span class="text-sm truncate text-[#354052] font-medium">
+                    {{ selectedFileName() ? selectedFileName() : label() }}
+                </span>
+            } @else {
+                <span class="text-sm text-[#7a4040]">
+                    {{ selectedFileName() ? selectedFileName() : noFileText() }}
+                </span>
+            }
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+            @if (showViewLink()) {
+                <button type="button" (click)="openFile()"
+                    class="text-sm font-semibold text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0">
+                    View
+                </button>
+            }
+            <label [for]="uploadInputId()" class="text-sm font-semibold cursor-pointer hover:underline">
+                <input [id]="uploadInputId()" (change)="onFileChange($event)" type="file" class="hidden">
+                {{ selectedFileName() ? 'Change' : (fileUrl() ? 'Replace' : 'Upload') }}
+            </label>
+        </div>
+    </div>
+}

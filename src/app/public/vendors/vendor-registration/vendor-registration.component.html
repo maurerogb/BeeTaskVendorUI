@@ -13,7 +13,7 @@
     <div class="flex-1 flex items-center justify-center relative px-4 py-6">
 
         <!-- Left decoration -->
-        <div class="hidden lg:block absolute -bottom-10 -left-10 opacity-80 pointer-events-none">
+        <div class="hidden lg:block absolute -bottom-4 -left-10 opacity-80 pointer-events-none">
             <bt-bowl></bt-bowl>
         </div>
 
@@ -37,7 +37,7 @@
                 <!-- Full Name -->
                 <div class="flex flex-col gap-1">
                     <label class="text-white text-sm">Owner's Full Name</label>
-                    <input type="text" formControlName="fullName" placeholder="Goodness achangor"
+                    <input type="text" formControlName="fullName" placeholder="Johe Musa"
                         [class.ring-2]="isInvalid('fullName')"
                         [class.ring-red-400]="isInvalid('fullName')"
                         class="w-full bg-white/90 px-4 py-3 rounded-lg text-gray-800 text-sm outline-none focus:ring-2 focus:ring-orange-400">
@@ -45,6 +45,8 @@
                         <span class="text-red-300 text-xs">Full name is required.</span>
                     } @else if (hasError('fullName', 'minlength')) {
                         <span class="text-red-300 text-xs">Full name must be at least 6 characters.</span>
+                    } @else if (hasError('fullName', 'invalidName')) {
+                        <span class="text-red-300 text-xs">Full name can only contain letters and spaces.</span>
                     }
                 </div>
 
@@ -117,7 +119,7 @@
                         <span class="text-red-300 text-xs">Password is required.</span>
                     } @else if (hasError('password', 'minlength')) {
                         <span class="text-red-300 text-xs">Password must be at least 8 characters.</span>
-                    } @else if (hasError('password', 'pattern')) {
+                    } @else if (hasError('password', 'passwordComplexity')) {
                         <span class="text-red-300 text-xs">Password must include uppercase, lowercase, a number, and a special character.</span>
                     }
                 </div>

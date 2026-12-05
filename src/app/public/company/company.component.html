@@ -1,0 +1,116 @@
+<div class="w-full overflow-hidden h-auto">
+
+    <!-- Header -->
+    <section class="bg-cover bg-[rgb(255,243,241)] bg-center relative overflow-hidden">
+        <nav class="p-4 md:p-8">
+            <div class="flex items-center justify-between">
+                <a routerLink="/">
+                    <bt-logo-sm></bt-logo-sm>
+                </a>
+                <div class="md:hidden block my-auto ml-auto pr-2 cursor-pointer">
+                    <app-menu-mobile></app-menu-mobile>
+                </div>
+                <div class="hidden md:flex pt-4 pb-4 rounded-full bg-[#EBD3CE] gap-x-3">
+                    <a routerLink="/" fragment="home"><menu-item [lable]="'Home'"></menu-item></a>
+                    <a routerLink="/" fragment="faq"><menu-item [lable]="'FAQ\'s'"></menu-item></a>
+                    <a routerLink="/" fragment="contact"><menu-item [lable]="'Contact'"></menu-item></a>
+                    <a routerLink="/company"><menu-item [lable]="'Company'"></menu-item></a>
+                </div>
+
+                <div class="hidden md:flex bg-[#EBD3CE] pt-4 pb-4 rounded-full">
+                    <a routerLink="/vendor/onboarding/login"> <menu-item [usedefault]="true" [lable]="'login'"></menu-item></a>
+                    <a routerLink="/vendor/onboarding/registration"> <menu-item [usedefault]="true" [lable]="'Get Started'"></menu-item></a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="mt-6 md:mt-10 mx-auto text-center px-6 pb-14">
+            <span class="inline-block bg-[#992409] text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full mb-4">Our Company</span>
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 leading-tight">
+                Connecting Kitchens, Riders <br class="hidden sm:block" />
+                and Customers
+            </h1>
+            <p class="mt-4 max-w-xl mx-auto text-gray-600 text-sm sm:text-base">
+                Beetask is a food delivery and logistics platform built to help local restaurants
+                reach more customers, and help riders earn on their own schedule.
+            </p>
+        </div>
+    </section>
+
+    <!-- Our Story -->
+    <section class="w-full pt-16 pb-16 bg-white">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row items-center gap-10">
+                <div class="flex items-center justify-center shrink-0">
+                    <bt-bowl></bt-bowl>
+                </div>
+                <div class="flex flex-col gap-3 max-w-lg">
+                    <span class="text-2xl sm:text-3xl font-bold">Our Story</span>
+                    <p class="text-sm sm:text-base text-gray-600">
+                        We started Beetask with a simple idea: getting a great meal delivered
+                        shouldn't be complicated for anyone involved &mdash; not the customer waiting at home,
+                        not the vendor juggling orders in the kitchen, and not the rider trying to make a living.
+                    </p>
+                    <p class="text-sm sm:text-base text-gray-600">
+                        Today we work with restaurants and riders across Nigeria to make food delivery
+                        faster, more reliable, and fair for everyone on the platform.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mission & Values -->
+    <section class="w-full pt-16 pb-16 bg-[#FCF8F8]">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col items-center text-center mb-10">
+                <span class="text-2xl sm:text-3xl font-bold mb-3">What We Stand For</span>
+                <label class="max-w-lg text-sm sm:text-base text-gray-600">
+                    The principles that guide how we build the platform and support our community.
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                <div class="flex flex-col items-center text-center gap-3 bg-white rounded-2xl p-6 shadow-sm">
+                    <bt-bulls-eye></bt-bulls-eye>
+                    <div class="font-semibold text-base sm:text-lg">Reliability</div>
+                    <p class="text-sm text-gray-600">Orders picked up on time and delivered as promised, every time.</p>
+                </div>
+                <div class="flex flex-col items-center text-center gap-3 bg-white rounded-2xl p-6 shadow-sm">
+                    <bt-bulls-eye></bt-bulls-eye>
+                    <div class="font-semibold text-base sm:text-lg">Fairness</div>
+                    <p class="text-sm text-gray-600">Transparent pricing and fair earnings for vendors and riders.</p>
+                </div>
+                <div class="flex flex-col items-center text-center gap-3 bg-white rounded-2xl p-6 shadow-sm">
+                    <bt-bulls-eye></bt-bulls-eye>
+                    <div class="font-semibold text-base sm:text-lg">Community</div>
+                    <p class="text-sm text-gray-600">Supporting local restaurants and creating flexible work for riders.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Join us CTA -->
+    <section class="w-full pt-16 pb-16 bg-[#FEF0D8]">
+        <div class="container mx-auto px-6 text-center">
+            <span class="text-2xl sm:text-3xl font-bold break-words mb-3 block">Want to work with us?</span>
+            <label class="max-w-lg mx-auto block text-sm sm:text-base mb-8">
+                Whether you run a restaurant or want to ride with us, we'd love to have you on the platform.
+            </label>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a routerLink="/vendor/onboarding/registration"
+                    class="bg-[#992409] hover:bg-[#7a1c07] text-white font-semibold text-sm px-6 py-3 rounded-full transition-colors">
+                    Register as a Vendor
+                </a>
+                <a href="mailto:info@beetask.com"
+                    class="bg-white border border-[#992409] text-[#992409] hover:bg-[#EBD3CE] font-semibold text-sm px-6 py-3 rounded-full transition-colors">
+                    Contact Us
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <app-site-footer></app-site-footer>
+
+    <app-back-to-top></app-back-to-top>
+</div>

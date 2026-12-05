@@ -41,7 +41,7 @@ export interface UserLogin {
 }
 
 export interface Data {
-    email: string;
+    emailAddress: string;
     userName: string;
     phoneNumber: string;
     regSource: number;
@@ -51,27 +51,54 @@ export interface Data {
 
 
 export interface VendorDetails {
-    CuisineType: string;
+    vendorId: number
+    uuid: string
+    businessName: string
+    businessTypeId: number
+    businessAddress: string
+    phoneNumber: string
+    city: string
+    localGovArea: string
+    regionOrState: string
+    country: string
+    businessLogo: string
+    cacCertificate: string
+    openinghours: string | null
+    cuisineType: string | null
+    restaurantBio: string | null
+    openDays: string | null
+    displayPicture: any
+    prepTime: any
+    rating: number
+    createdOn: string
+    approvedOn: string
+    updatedOn: string
+    status: number
+    businessCategory: string
+    minOrderValue: number
+    cacComfirmationStatus: number
+    fhCertComfirmationStatus: number
+    openForBusiness: boolean
+    fhCertificate: any
+    accountNumber: string
+    accountName: string
+    bankName: string
+    latitude: number
+    longitude: number
     businessPhone: string;
-    RestaurantBio: string;
-    uuid:            string;
-    businessName:    string;
-    businessTypeId:  number;
-    businessAddress: string;
-    phoneNumber:     string;
-    city:            string;
-    localGovArea:    string;
-    regionOrState:   string;
-    country:         string;
-    businessLogo:    string;
-    cacCertificate:  string;
-    isActive:        boolean;
-    openingTime:     string;
-    closingTime:     string;
-    openDays:        string;
-    displayPicture:  string;
-    prepTime:        string;
-    rating:          number;
-    vendorId:         number;
+    CACComfirmationStatus: number;
+    foodHandlingPermitStatus: number;
+    bankAccountConfirmationStatus: number;
+    isActive: boolean;
+    openingTime: string;
+    closingTime: string;
+}
+
+export type BusinessPeriod = Pick<VendorDetails, 'openingTime' | 'closingTime'>
+
+export interface Bank {
+    id: number
+    bankName: string
+    isActive: boolean
 }
 

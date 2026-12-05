@@ -1,0 +1,301 @@
+# Payout Tracking System — Implementation Plan
+
+## Context
+
+`OrderTransaction` records are created at payment time (3 entries: Vendor, Rider, Platform), but there is no mechanism to track when BeeTask actually sends money out to vendors and riders. This plan adds a batch payout system with:
+- Per-party payout frequency (Daily/Weekly/Monthly), admin-controlled
+- A `Payout` table that groups multiple transactions into one bank transfer
+- A frequency change request flow (rider/vendor requests → admin approves/rejects)
+- A background batch job that creates payouts on each party's schedule
+- A trigger that marks transactions `ReadyForPayout` when an order is delivered
+
+**Key facts from codebase exploration:**
+- `Frequency` enum already exists in `SharedLibrary/Enums/ContractTypes.cs` (Daily=1, Weekly=2, Monthly=3) — reuse it
+- `TransactionStatus` is in `SharedLibrary/Enums/PaymentType.cs` — add `ReadyForPayout` there
+- Rider already has BankName, AccountNumber, AccountName on the entity — Vendor has none
+- No background services in OrderServiceAPI yet — RiderSeriveAPI has the `BackgroundService` pattern to follow
+- `AppStatus` enum (Pending, Active, Inactive, Deleted) exists but does not fit payout/request status — new enums needed
+
+---
+
+## Step 1 — SharedLibrary: Enum Updates
+
+**File:** `Beetask.Solution/SharedLibrary/Enums/PaymentType.cs`
+
+- Add `ReadyForPayout = 4` to `TransactionStatus`
+- Add new enum `PayoutStatus`: `Pending = 0, Processing = 1, Completed = 2, Failed = 3`
+- Add new enum `ChangeRequestStatus`: `Pending = 0, Approved = 1, Rejected = 2`
+
+No migration needed — SharedLibrary is a class library.
+
+---
+
+## Step 2 — VendorService: Add Bank Details to Vendor
+
+Rider already has bank fields. Vendor needs the same.
+
+**`VendorService/Domain/Entities/Vendor.cs`**
+- Add: `BankName`, `BankCode`, `AccountNumber`, `AccountName` (all nullable strings)
+
+**`VendorService/Application/Dto/VendorsDto.cs`** (or new file in Dto folder)
+- Add `UpdateVendorBankDto`: `BankName`, `BankCode`, `AccountNumber`, `AccountName`
+
+**`VendorService/Controllers/VendorsController.cs`**
+- Add `PUT /api/vendors/update-bank-details` endpoint following the existing `PUT AcceptRequest` pattern
+
+**`VendorService/Application/Services/VendorService.cs`** + `IVendorService`
+- Add `UpdateBankDetailsAsync(UpdateVendorBankDto request)` method
+
+**New migration in VendorService:** `AddVendorBankDetails`
+
+---
+
+## Step 3 — OrderServiceAPI: New Entities
+
+### 3a. `PayoutConfig` — one record per vendor/rider
+
+**`OrderServiceAPI/Domain/Entities/PayoutConfig.cs`**
+
+| Field | Type | Notes |
+|---|---|---|
+| Id | int | PK |
+| PartyType | PartyType | Vendor or Rider |
+| PartyId | int | VendorId or RiderId |
+| PayoutFrequency | Frequency | Daily/Weekly/Monthly, default Daily |
+| BankAccountNumber | string | Snapshot from vendor/rider profile |
+| BankCode | string | Bank code for transfer |
+| AccountName | string | Account name |
+| BankName | string | |
+| CreatedAt | DateTime | |
+| UpdatedAt | DateTime? | |
+
+Unique index on `(PartyType, PartyId)`.
+
+### 3b. `Payout` — one per batch run per party
+
+**`OrderServiceAPI/Domain/Entities/Payout.cs`**
+
+| Field | Type | Notes |
+|---|---|---|
+| Id | int | PK |
+| PayoutCode | string | e.g. `PYT-VENDOR-12-20260527`, unique |
+| PartyType | PartyType | |
+| PartyId | int | |
+| TotalAmount | decimal (18,2) | Sum of linked transactions |
+| TransactionCount | int | |
+| Status | PayoutStatus | Pending → Processing → Completed/Failed |
+| Frequency | Frequency | Snapshot at creation time |
+| InitiatedAt | DateTime | |
+| CompletedAt | DateTime? | |
+| PayoutReference | string? | Bank transfer ref / Paystack transfer code |
+| BankAccountNumber | string | Snapshot at payout time |
+| BankCode | string | |
+| AccountName | string | |
+| FailureReason | string? | |
+
+Navigation: `ICollection<OrderTransaction> Transactions`
+
+### 3c. `PayoutFrequencyChangeRequest`
+
+**`OrderServiceAPI/Domain/Entities/PayoutFrequencyChangeRequest.cs`**
+
+| Field | Type | Notes |
+|---|---|---|
+| Id | int | PK |
+| PartyType | PartyType | |
+| PartyId | int | |
+| CurrentFrequency | Frequency | Snapshot when request was made |
+| RequestedFrequency | Frequency | What they want |
+| Status | ChangeRequestStatus | Pending/Approved/Rejected |
+| RequestedAt | DateTime | |
+| ReviewedAt | DateTime? | |
+| ReviewedBy | string? | Admin userId |
+| RejectionReason | string? | |
+
+### 3d. Update `OrderTransaction`
+
+**`OrderServiceAPI/Domain/Entities/OrderTransaction.cs`**
+- Add `PayoutId` (nullable int FK → Payout)
+
+### 3e. Update `OrderDbContext`
+- Add `DbSet<Payout>`, `DbSet<PayoutConfig>`, `DbSet<PayoutFrequencyChangeRequest>`
+- Configure FK: `Payout` → `OrderTransaction` (HasMany, FK PayoutId, no cascade delete)
+- Configure unique index on `PayoutConfig(PartyType, PartyId)`
+- Configure unique index on `Payout.PayoutCode`
+
+**New migration:** `AddPayoutTables`
+
+---
+
+## Step 4 — OrderServiceAPI: ReadyForPayout Trigger on Delivery
+
+When an order status changes to `Delivered`, the vendor and rider transactions should become eligible for payout.
+
+**`ITransactionService`** — add:
+```
+Task MarkReadyForPayoutAsync(string orderCode)
+```
+
+**`TransactionService`** — implement: fetch `TXN-VENDOR-{orderCode}` and `TXN-RIDER-{orderCode}`, set `Status = ReadyForPayout`.
+
+**`OrderService.UpdateOrderStatusAsync()`** — after setting `OrderStatus.Delivered`, call `transactionService.MarkReadyForPayoutAsync(order.OrderCode)`.
+
+---
+
+## Step 5 — OrderServiceAPI: Repositories
+
+Follow the exact pattern of `TransactionRepository` (constructor injection of `OrderDbContext`, async-first, no UnitOfWork).
+
+- **`IPayoutRepository`** / **`PayoutRepository`**
+  - `CreateAsync`, `UpdateAsync`, `GetByCodeAsync`, `GetByPartyAsync(partyType, partyId, paging)`, `GetAllAsync(paging)`, `GetPendingAsync()`
+
+- **`IPayoutConfigRepository`** / **`PayoutConfigRepository`**
+  - `GetByPartyAsync(partyType, partyId)`, `UpsertAsync(config)`
+
+- **`IPayoutFrequencyChangeRequestRepository`** / **`PayoutFrequencyChangeRequestRepository`**
+  - `CreateAsync`, `UpdateAsync`, `GetByIdAsync`, `GetPendingAsync(paging)`, `HasPendingRequestAsync(partyType, partyId)`
+
+All under `Application/Contract/` (interfaces) and `Infrastructure/Repository/` (implementations).
+
+---
+
+## Step 6 — OrderServiceAPI: Services
+
+### `IPayoutConfigService` / `PayoutConfigService`
+- `GetOrCreateAsync(partyType, partyId)` — creates default config (Daily) if none exists
+- `UpdateFrequencyAsync(partyType, partyId, frequency)` — called on approval
+- `UpdateBankDetailsAsync(partyType, partyId, bankAccount, bankCode, accountName, bankName)`
+
+### `IPayoutFrequencyChangeRequestService` / `PayoutFrequencyChangeRequestService`
+- `SubmitAsync(partyType, partyId, requestedFrequency)` — validates no existing Pending request, creates record
+- `ApproveAsync(requestId, reviewedBy)` — updates `PayoutConfig.Frequency`, marks request Approved
+- `RejectAsync(requestId, reviewedBy, reason)` — marks request Rejected with reason
+- `GetPendingAsync(paging)`
+
+### `IPayoutService` / `PayoutService`
+- `RunBatchAsync()` — core batch logic (see Step 7)
+- `MarkCompleteAsync(payoutCode, payoutReference)` — admin confirms transfer done → sets Status=Completed, SettledAt on all linked transactions
+- `MarkFailedAsync(payoutCode, reason)`
+- `GetAllAsync(paging)`
+- `GetByPartyAsync(partyType, partyId, paging)`
+
+All under `Application/Services/Contract/` and `Application/Services/`.
+
+---
+
+## Step 7 — OrderServiceAPI: Batch Background Service
+
+**`Application/Services/PayoutBatchService.cs`** — extends `BackgroundService`
+
+Pattern to follow: `RiderSeriveAPI/Applications/Services/RiderNotificationService.cs`
+
+**Logic:**
+1. On startup, calculate time until next run (11pm UTC daily)
+2. Use `PeriodicTimer` or `Task.Delay` loop
+3. On each tick, call `payoutService.RunBatchAsync()`
+
+**`RunBatchAsync()` in `PayoutService`:**
+```
+- Get all ReadyForPayout transactions grouped by (PartyType, PartyId)
+- For each group:
+    - Load PayoutConfig (create default if missing)
+    - Check if today is a payout day for their frequency:
+        Daily   → always true
+        Weekly  → today is Monday
+        Monthly → today is 1st of month
+    - If due:
+        - Create Payout record (Status=Pending)
+        - Link all group's transactions to this Payout (set PayoutId FK)
+        - Set transactions Status = Processing
+        - Set Payout.Status = Processing (ready for admin to transfer)
+```
+
+**Register in `ServiceContainer.cs`:**
+```csharp
+services.AddHostedService<PayoutBatchService>();
+```
+
+---
+
+## Step 8 — OrderServiceAPI: Controllers
+
+### `PayoutController` — `[Route("api/payout")]`
+- `GET /` — paginated list of all payouts (admin)
+- `GET /party/{partyType}/{partyId}` — payouts for a specific vendor/rider
+- `PUT /{payoutCode}/complete` — admin marks payout complete with bank transfer ref
+- `PUT /{payoutCode}/failed` — admin marks payout failed with reason
+- `POST /run-batch` — manually trigger batch (admin)
+
+### `PayoutFrequencyController` — `[Route("api/payout-frequency")]`
+- `POST /request` — rider/vendor submits change request `{ partyType, partyId, requestedFrequency }`
+- `GET /requests` — list Pending change requests (admin)
+- `PUT /requests/{id}/approve` — admin approves
+- `PUT /requests/{id}/reject` — admin rejects `{ reason }`
+- `GET /config/{partyType}/{partyId}` — get current payout config
+
+DTOs in `Application/Dto/PayoutDto.cs`.
+
+---
+
+## Step 9 — AdminServiceAPI: Admin Proxy Endpoints
+
+Add a typed HTTP client in AdminServiceAPI that calls OrderServiceAPI for payout management, following the existing `AdminServiceHttpClient` pattern in OrderServiceAPI.
+
+**`AdminServiceAPI/Infrastructure/HttpClients/OrderServiceHttpClient.cs`**
+- `GetPendingPayoutsAsync(page, pageSize)`
+- `GetPendingFrequencyRequestsAsync(page, pageSize)`
+- `ApproveFrequencyRequestAsync(id, reviewedBy)`
+- `RejectFrequencyRequestAsync(id, reviewedBy, reason)`
+- `MarkPayoutCompleteAsync(payoutCode, payoutReference)`
+
+**`AdminServiceAPI/Controllers/AdminPayoutController.cs`** — `[Route("api/admin/payout")]`
+- Thin proxy controller, calls `OrderServiceHttpClient`
+- Approve/reject frequency change requests
+- List and complete payouts
+
+**Register in `AdminServiceAPI/Infrastructure/DI/ServiceContainer.cs`:**
+```csharp
+services.AddHttpClient<OrderServiceHttpClient>(c =>
+    c.BaseAddress = new Uri(config["ServiceUrls:OrderService"] ?? "http://localhost:7005"));
+```
+
+---
+
+## DI Registration Summary (OrderServiceAPI `ServiceContainer.cs`)
+
+```csharp
+services.AddScoped<IPayoutRepository, PayoutRepository>();
+services.AddScoped<IPayoutConfigRepository, PayoutConfigRepository>();
+services.AddScoped<IPayoutFrequencyChangeRequestRepository, PayoutFrequencyChangeRequestRepository>();
+services.AddScoped<IPayoutService, PayoutService>();
+services.AddScoped<IPayoutConfigService, PayoutConfigService>();
+services.AddScoped<IPayoutFrequencyChangeRequestService, PayoutFrequencyChangeRequestService>();
+services.AddHostedService<PayoutBatchService>();
+```
+
+---
+
+## Execution Order
+
+| # | Step | Service | Type |
+|---|---|---|---|
+| 1 | Add enums | SharedLibrary | Enum change |
+| 2 | Add Vendor bank details | VendorService | Entity + migration |
+| 3 | New entities + migration | OrderServiceAPI | DB schema |
+| 4 | ReadyForPayout trigger | OrderServiceAPI | Service logic |
+| 5 | Repositories | OrderServiceAPI | Infra |
+| 6 | Services | OrderServiceAPI | Business logic |
+| 7 | Batch background service | OrderServiceAPI | BackgroundService |
+| 8 | Controllers | OrderServiceAPI | API |
+| 9 | Admin proxy | AdminServiceAPI | HTTP client + controller |
+
+---
+
+## Verification
+
+1. **Delivery trigger**: Place an order, pay, deliver → check `OrderTransaction` records change to `ReadyForPayout`
+2. **Frequency change request**: POST to `/api/payout-frequency/request` → verify record created with `Pending` status; submit a second → verify blocked
+3. **Admin approve**: PUT `/api/admin/payout/requests/{id}/approve` → verify `PayoutConfig.Frequency` updated, request status = `Approved`
+4. **Batch job**: Call `POST /api/payout/run-batch` manually → verify `Payout` records created, transactions linked with `PayoutId`, status = `Processing`
+5. **Mark complete**: PUT `/api/payout/{code}/complete` with a bank ref → verify `Payout.Status = Completed`, `OrderTransaction.Status = Settled`, `SettledAt` set
+6. **Weekly/Monthly guard**: Set a party to Weekly, run batch on a non-Monday → verify no payout created for them

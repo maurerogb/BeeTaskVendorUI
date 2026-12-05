@@ -10,6 +10,8 @@
             <p-splitbutton rounded="25" class="rounded-md " label="Update Availabity" ></p-splitbutton>
             <p-button label="Add New Menu" rounded />
         </div> -->
+
+
     </div>
 
     <div class="flex justify-between items-center mt-8">
@@ -30,7 +32,7 @@
 
     <div class="my-6">
 
-        @if (customerOrder().length ) {
+        @if (customerOrder()) {
         <p-table [value]="customerOrder()" [tableStyle]="{ 'min-width': '50rem' }">
             <ng-template #header>
                 <tr class="bg-black">
@@ -38,7 +40,7 @@
                     <th>Order Time</th>
                     <th>Customer Name</th>
                     <th>Order</th>
-                    <th>Order</th>
+                    <th>Amount(₦)</th>
                     <th>Order Status</th>
                     <th>Activites</th>
                 </tr>
@@ -47,12 +49,22 @@
                 <tr>
                     <td>{{order.orderCode}}</td>
                     <td>{{order.createdOn | date:'shortTime'}}</td>
-                    <td>{{order.customer}}</td>
+                    <td>{{order.customer.fullName}}</td>
                     <td>{{order.items[0].quantity}} {{order.items[0].productName ?? 'food item' }}</td>
-                    <td>{{order.totalAmount}}</td>
-                    <td>{{getOrderStatus(order.status)}}</td>
-                    <td> <a class="font-bold text-p-color" (click)="openDetails(order)"
-                            href="javascript:void(0)">View</a> </td>
+                    <td class="font-semibold">{{order.totalAmount | currency:'NGN':'symbol'}}</td>
+                    <td>
+                        <p-tag [value]="getOrderStatus(order.status)" [severity]="getStatusSeverity(order.status)" [rounded]="true"></p-tag>
+                    </td>
+                    <td class="flex flex-1 items-center gap-4">
+                        @if (order.status !== 6) {
+                        <a class="font-bold text-p-color" (click)="openDetails(order)"
+                            href="javascript:void(0)">View</a>
+                        }
+                        @if (order.status === 6) {
+                        <a class="font-bold text-orange-500" (click)="openRatingDialog(order)"
+                            href="javascript:void(0)">Rate</a>
+                        }
+                    </td>
                 </tr>
             </ng-template>
         </p-table>
@@ -68,9 +80,8 @@
 </div>
 <p-dialog [(visible)]="productDialog" [style]="{width: '650px'}" [modal]="true" class="p-fluid">
     <ng-template #header>
-        <div class="flex flex-col  gap-2">
-
-            <p class="font-bold text-xl">Order #ORD-2471</p>
+        <div class="flex flex-col gap-2">
+            <p class="font-bold text-xl">Order #{{ selectedOrder?.orderCode }}</p>
             <p>Details and informations about this order</p>
         </div>
     </ng-template>
@@ -78,96 +89,130 @@
 
         <div class="mb-4 p-7 rounded-md order-view-bg">
             <label class="font-medium text-xl">Order Information</label>
-            <div class="flex justify-between mt-2">
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Customer Name</p>
-                    <p class="text-[#354052] font-semibold text-lg "> John Mmadu</p>
+            <div class="grid grid-cols-3 gap-4 mt-3">
+                <div>
+                    <p class="text-[#5F738C] font-semibold text-sm">Customer Name</p>
+                    <p class="text-[#354052] font-semibold">{{ selectedOrder?.customer?.fullName }}</p>
                 </div>
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Phone Number</p>
-                    <p class="text-[#354052] font-semibold text-lg "> 08181151316</p>
+                <div>
+                    <p class="text-[#5F738C] font-semibold text-sm">Phone Number</p>
+                    <p class="text-[#354052] font-semibold">{{ selectedOrder?.customer?.phoneNo || '—' }}</p>
                 </div>
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Timestap</p>
-                    <p class="text-[#354052] font-semibold text-lg "> Sent at 1:24 PM Today</p>
+                <div>
+                    <p class="text-[#5F738C] font-semibold text-sm">Timestamp</p>
+                    <p class="text-[#354052] font-semibold">{{ selectedOrder?.createdOn | date:'shortTime' }} Today</p>
                 </div>
             </div>
-            <div class="flex justify-between mt-2 flex-wrap">
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Order note</p>
-                    <p class="text-[#354052]  font-semibold text-lg text-wrap ">No pepper, extra cutlery (optional) </p>
+            <div class="grid grid-cols-3 gap-4 mt-4">
+                <div>
+                    <p class="text-[#5F738C] font-semibold text-sm">Payment Type</p>
+                    <p-tag [severity]="getPaymentSeverity(selectedOrder?.paymentType)" [rounded]="true"
+                        [value]="getPaymentType(selectedOrder?.paymentType)"></p-tag>
                 </div>
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold ">Payment Type</p>
-
-                    <p-tag severity="success" [rounded]="true" value="Paid"></p-tag>
+                <div>
+                    <p class="text-[#5F738C] font-semibold text-sm">Order Note</p>
+                    <p class="text-[#354052] font-semibold">{{ selectedOrder?.orderNote || 'No note' }}</p>
                 </div>
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Order timeline</p>
-                    <p class="text-[#354052] font-semibold text-lg "> 15 - 30min</p>
-                </div>
+            </div>
+            <div class="mt-4">
+                <p class="text-[#5F738C] font-semibold text-sm">Delivery Address</p>
+                <p class="text-[#354052] font-semibold mt-1">{{ selectedOrder?.deliveryAddress }}</p>
             </div>
         </div>
 
-        <div class="mb-4 p-7 rounded-md  order-view-bg">
+        <div class="mb-4 p-7 rounded-md order-view-bg">
             <label class="font-medium text-xl">Rider’s Information</label>
-            <div class="flex justify-between mt-2">
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Customer Name</p>
-                    <p class="text-[#354052] font-semibold text-lg "> John Mmadu</p>
+            <div class="grid grid-cols-2 gap-4 mt-3">
+                <div>
+                    <p class="text-[#5F738C] font-semibold text-sm">Rider Name</p>
+                    <p class="text-[#354052] font-semibold">{{ selectedOrder?.riderName || '—' }}</p>
                 </div>
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Phone Number</p>
-                    <p class="text-[#354052] font-semibold text-lg "> 08181151316</p>
-                </div>
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Timestap</p>
-                    <p class="text-[#354052] font-semibold text-lg "> Sent at 1:24 PM Today</p>
-                </div>
-            </div>
-            <div class="flex justify-between mt-2 flex-wrap">
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Order note</p>
-                    <p class="text-[#354052]  font-semibold text-lg text-wrap ">No pepper, extra cutlery (optional) </p>
-                </div>
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold ">Payment Type</p>
-
-                    <p-tag severity="success" [rounded]="true" value="Paid"></p-tag>
-                </div>
-                <div class="">
-                    <p class="text-[#5F738C] font-semibold "> Order timeline</p>
-                    <p class="text-[#354052] font-semibold text-lg "> 15 - 30min</p>
+                <div>
+                    <p class="text-[#5F738C] font-semibold text-sm">Status</p>
+                    <p class="text-[#354052] font-semibold">{{ getOrderStatus(selectedOrder?.status) }}</p>
                 </div>
             </div>
         </div>
-        <div class="mb-4 p-7 rounded-md order-table-bg  ">
-            <label class="font-medium text-xl">Items ordered</label>
 
-            <table class="w-full  mt-3">
+        <div class="mb-4 p-7 rounded-md order-table-bg">
+            <label class="font-medium text-xl">Items Ordered</label>
+            <table class="w-full mt-3 text-sm">
                 <thead>
-                    <tr class="text-left">
-                        <th>Name</th>
-
-                        <th>Quantity</th>
-                        <th>Amount</th>
+                    <tr class="border-b border-gray-300">
+                        <th class="text-left py-2 text-[#5F738C]">Item</th>
+                        <th class="text-center py-2 text-[#5F738C]">Qty</th>
+                        <th class="text-right py-2 text-[#5F738C]">Unit Price</th>
+                        <th class="text-right py-2 text-[#5F738C]">Total</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr class="text-center">
-
-                        <td>Spaghetti Bolognese</td>
-                        <td>1</td>
-                        <td>3500</td>
+                    @for (item of (selectedOrder?.items ?? []); track item.id) {
+                    <tr class="border-b border-gray-100">
+                        <td class="py-2 font-medium text-[#354052]">{{ item.productName }}</td>
+                        <td class="py-2 text-center text-[#354052]">{{ item.quantity }}</td>
+                        <td class="py-2 text-right text-[#354052]">{{ item.unitPrice | currency:'NGN':'symbol' }}</td>
+                        <td class="py-2 text-right text-[#354052]">{{ item.totalPrice | currency:'NGN':'symbol' }}</td>
                     </tr>
+                    }
                 </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-right pt-3 font-bold text-[#354052]">Order Total</td>
+                        <td class="text-right pt-3 font-bold text-[#354052]">{{ sumTotal( selectedOrder?.items ) |
+                            currency:'NGN':'symbol' }}</td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
 
     </ng-template>
 
     <ng-template pTemplate="footer">
-        <button pButton pRipple label="Cancel" icon="pi pi-times" class="p-button-text"></button>
-        <button pButton pRipple label="Save" icon="pi pi-check" class="p-button-text"></button>
+        <button pButton pRipple label="Close" icon="pi pi-times" class="p-button-text"
+            (click)="productDialog = false"></button>
+    </ng-template>
+</p-dialog>
+
+<!-- Rating Dialog -->
+<p-dialog [(visible)]="ratingDialog" [style]="{width: '460px'}" [modal]="true">
+    <ng-template #header>
+        <div class="flex flex-col gap-0.5">
+            <p class="font-bold text-lg">Rate Order Participant</p>
+            <p class="text-sm text-gray-500">Order #{{ selectedOrder?.orderCode }}</p>
+        </div>
+    </ng-template>
+    <ng-template pTemplate="content">
+        <div class="flex flex-col gap-5 py-2">
+
+            <!-- Toggle: Customer / Rider -->
+            <div class="flex gap-0 border-b border-gray-200 mb-6">
+                @for (opt of ratingTargetOptions; track opt.value) {
+                <button type="button" (click)="selectedRateeType = opt.value"
+                    class="px-6 py-3 text-sm font-semibold border-b-2 transition-colors" [class]="selectedRateeType === opt.value
+                            ? 'border-[#ea580c] text-[#ea580c]'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'">
+                    {{ opt.label }}
+                </button>
+                }
+            </div>
+
+            <!-- Score -->
+            <div class="flex flex-col gap-2">
+                <label class="font-semibold text-sm text-gray-700">Score</label>
+                <p-rating [(ngModel)]="ratingScore" [style]="{'--p-rating-icon-active-color': '#ea580c', '--p-rating-icon-hover-color': '#ea580c', '--p-rating-icon-size': '1.5rem'}"></p-rating>
+            </div>
+
+            <!-- Comment -->
+            <div class="flex flex-col gap-2">
+                <label class="font-semibold text-sm text-gray-700">Comment <span
+                        class="text-gray-400 font-normal">(optional)</span></label>
+                <textarea pTextarea rows="3" [(ngModel)]="ratingComment" placeholder="Leave a comment..."
+                    class="w-full"></textarea>
+            </div>
+        </div>
+    </ng-template>
+    <ng-template pTemplate="footer">
+        <button pButton label="Cancel" icon="pi pi-times" class="p-button-text" (click)="ratingDialog = false"></button>
+        <button pButton label="Submit" icon="pi pi-check" (click)="submitRating()"></button>
     </ng-template>
 </p-dialog>

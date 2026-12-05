@@ -7,7 +7,7 @@ import { BusinesshourComponent } from './businesshour/businesshour.component';
 import { RestaurantLocationComponent } from './restaurant-location/restaurant-location.component';
 import { NotificationPreferencesComponent } from './notification-preferences/notification-preferences.component';
 import { AccountSecurityComponent } from './account-security/account-security.component';
-import { OrderDealComponent } from './order-deal/order-deal.component';
+import { BankDetailsComponent } from './bank-details/bank-details.component';
 
 
 export default [
@@ -19,7 +19,7 @@ export default [
             {path:'location', component: RestaurantLocationComponent},
             {path:'notifications', component: NotificationPreferencesComponent},
             {path:'account-security', component: AccountSecurityComponent},
-            {path:'order-deal', component: OrderDealComponent}
+            {path:'bank-details', component: BankDetailsComponent}
         ]
     }
     //{path:'', loadComponent:()=> import('./vendor-dashboard/vendor-dashboard.component').then(v=> v.VendorDashboardComponent)},

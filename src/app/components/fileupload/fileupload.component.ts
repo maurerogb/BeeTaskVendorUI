@@ -15,7 +15,7 @@ export class FileUploadComponent {
     @Input() accept = '*/*'; // image/* or .pdf,.docx
     @Output() fileChange = new EventEmitter<Event>();
     @Input() isImage: boolean = false;
-    @Input() imageUrl: string = '';
+    @Input('imageurl') imageUrl: string = '';
     file?: File;
     previewUrl?: string;
     inputId = crypto.randomUUID();

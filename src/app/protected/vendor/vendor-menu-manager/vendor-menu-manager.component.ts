@@ -22,7 +22,6 @@ import { MenuItem } from 'primeng/api';
 import { Divider } from "primeng/divider";
 import { Checkbox, CheckboxChangeEvent } from "primeng/checkbox";
 import { Dialog } from "primeng/dialog";
-// import { AssociatedProduct } from '../../../types/product';
 import { TagModule } from 'primeng/tag';
 import { Data } from '@/types/user';
 import { FileUploadComponent } from "@/components/fileupload/fileupload.component";
@@ -65,8 +64,9 @@ export class VendorMenuManagerComponent implements OnInit {
             typeId: ['', Validators.required],
             isActive: ['', Validators.required],
             price: ['', Validators.required],
+            quantity: ['', Validators.required],
             shortDescription: ['', Validators.required],
-            Id: [0],
+            id: [0],
             img: [''],
         })
 
@@ -85,12 +85,12 @@ export class VendorMenuManagerComponent implements OnInit {
             const data = [
                 ... this.assProducts
             ]
-            console.log(data);
 
             this.productService.saveAssociatedProduct(data).subscribe({
                 next: res => {
                     if (res.responseCode == 0) {
                         this.mainVision.set(true)
+                        this.assProducts = []
                     }
                 }
             })
@@ -98,23 +98,14 @@ export class VendorMenuManagerComponent implements OnInit {
 
     }
     removeAssociat(itm: OtherProduct) {
-        console.log(itm);
-        this.otherProducts().map(aa => {
-            aa.products.filter(p => p.id == itm.id).map(s => {
-                s.selected = false
-            })
-        });
-        this.productService.removeAssProduct(itm.assProductId).subscribe({
-            next: (resp => {
-                console.log(resp);
-
-            })
-        })
+        this.otherProducts.set(this.otherProducts().map(aa => ({
+            ...aa,
+            products: aa.products.map(p => p.id == itm.id ? { ...p, selected: false } : p)
+        })));
+        this.productService.removeAssProduct(itm.assProductId).subscribe()
 
     }
     selectedRow(item: OtherProduct, evt: CheckboxChangeEvent) {
-        //  console.log(evt.checked) //(evt.target as HTMLInputElement).value);
-
         if (evt.checked) {
             this.addAssProduct(item)
         } else {
@@ -131,21 +122,15 @@ export class VendorMenuManagerComponent implements OnInit {
                 productId: product.id,
                 MainProductId: pId
             }
-            //  product.selected = product.selected == false ? true : false;
             this.assProducts.push(newAP)
-            console.log(this.assProducts.length);
-
         }
     }
 
     removeAssProduct(product: OtherProduct) {
-        console.log(this.assProducts.length);
-
         const pId = this.productId();
         const index = this.assProducts.findIndex(p => p.productId == product.id && p.MainProductId == pId)
         if (index !== -1)
             this.assProducts.splice(index, 1)
-        console.log(this.assProducts.length);
     }
 
     getstatus(product: Product): string {
@@ -159,9 +144,9 @@ export class VendorMenuManagerComponent implements OnInit {
         this.menuForm?.patchValue({
             itemName: item.productName,
             categoryId: item.categoryId,
-            tagId: item.categoryId,
             isActive: item.isActive,
             price: item.price,
+            quantity: item.quantity,
             shortDescription: item.description,
             typeId: item.typeId,
             id: item.productId
@@ -172,7 +157,10 @@ export class VendorMenuManagerComponent implements OnInit {
     toggleProduct(product: Product) {
         this.productService.toggleProductAvailabity(product.productId, product.instock).subscribe({
             next: resp => {
-
+                if (resp.responseCode == 0) {
+                    product.instock = !product.instock;
+                    this.products.set([...this.products()]);
+                }
             }
         })
     }
@@ -180,7 +168,6 @@ export class VendorMenuManagerComponent implements OnInit {
     toggleAll() {
         let status = this.flagAllInStock() ? false : true;
         this.flagAllInStock.set(status)
-        console.log(this.flagAllInStock());
         let user = this.accountService.currentUser()?.data
         this.productService.toggleAllProductAvailabity(user?.uuId!, status).subscribe({
             next: resp => {
@@ -196,7 +183,6 @@ export class VendorMenuManagerComponent implements OnInit {
     getAssProduct(item: Product) {
         this.productId.set(item.productId)
         let user = this.accountService.currentUser()?.data
-        console.log(user?.uuId!);
         this.otherProducts.set([])
         this.productService.getAssProduct(item.productId, user?.uuId!).subscribe({
             next: res => {
@@ -212,25 +198,21 @@ export class VendorMenuManagerComponent implements OnInit {
     saveProduct() {
         const form = this.menuForm?.value;
         let user = this.accountService.currentUser()?.data
-        console.log(user?.uuId!);
-
-        const data = this.setProductForm(user, form);
 
         if (this.selectedProduct()) {
-            const data = this.setProductForm(user, this.menuForm);
+            const data = this.setProductForm(user, form);
             this.productService.updateProduct(data).subscribe({
-                next: res => {
-                    console.log(res.data);
+                next: () => {
                     this.mainVision.set(false);
                     this.getNonMainProduct()
-                    this.selectedProduct.set({} as Product)
+                    this.selectedProduct.set(null)
                     this.menuForm?.reset();
                 }
             })
         } else {
+            const data = this.setProductForm(user, form);
             this.productService.addProduct(data).subscribe({
                 next: res => {
-                    console.log(res.data);
                     this.productId.set(res.data.productId)
                     localStorage.setItem('productId', JSON.stringify(res.data.productId))
                     this.getProductList();
@@ -244,11 +226,10 @@ export class VendorMenuManagerComponent implements OnInit {
     }
 
     private setProductForm(user: Data | undefined, form: any) {
-        console.log(form);
-
         const formData = new FormData();
         formData.append('VendorId', user?.uuId!);
         formData.append('Price', form.price);
+        formData.append('Quantity', form.quantity);
         formData.append('IsActive', form.isActive);
         formData.append('Instock', form.isActive);
         formData.append('CategoryId', form.categoryId);
@@ -263,8 +244,7 @@ export class VendorMenuManagerComponent implements OnInit {
     }
 
     getProductList() {
-        let id = this.accountService.currentUser()?.data.uuId;
-        this.productService.getProduct(id).subscribe({
+        this.productService.getProduct().subscribe({
             next: (res: any) => {
                 if (res.responseCode == 0) {
                     this.productList.set(res.data.data)
@@ -281,11 +261,8 @@ export class VendorMenuManagerComponent implements OnInit {
         this.accountService.getcurrentUser()
         this.getProductList();
         if (this.productId() == 0) {
-            let id = localStorage.getItem('productId')
-            if (id === undefined || id === null) {
-                this.productId.set(0)
-            }
-            this.productId.set(JSON.parse(id ?? ''))
+            const id = localStorage.getItem('productId')
+            this.productId.set(id ? JSON.parse(id) : 0)
         }
     }
 
@@ -302,7 +279,6 @@ export class VendorMenuManagerComponent implements OnInit {
         if (this.menuType().length == 0) {
             this.productService.getMenuType().subscribe({
                 next: resp => {
-                    console.log(resp);
                     this.menuType.set(resp.data)
                 }
             })
@@ -316,10 +292,8 @@ export class VendorMenuManagerComponent implements OnInit {
         this.selectedOption = value;
         this.products.set(this.productList())
         this.products.set(this.products().filter(c => c.categoryName === value))
-        // console.log('Selected Option:', value);
     }
     selectedCategory(evt: any) {
-        console.log('Selected Option:', this.selectedOption);
     }
 
     getCategory() {
@@ -335,13 +309,9 @@ export class VendorMenuManagerComponent implements OnInit {
     }
 
     getNonMainProduct() {
-        let id = this.accountService.currentUser()?.data.uuId;
-        this.productService.getNonMainProduct(id).subscribe({
+        this.productService.getNonMainProduct().subscribe({
             next: resp => {
-                console.log(resp);
                 this.otherProducts.set(resp.data)
-                // this.categories.set(resp)
-                // this.setCategoryItems(resp.data);
             }
         })
     }
@@ -363,9 +333,7 @@ export class VendorMenuManagerComponent implements OnInit {
             reader.onload = e => {
                 this.selectedImage = reader.result;
             };
-            //  reader.readAsDataURL(fileInput);
+            reader.readAsDataURL(this.foodPicture);
         }
-        // console.log(this.foodPicture?.name);
-
     }
 }

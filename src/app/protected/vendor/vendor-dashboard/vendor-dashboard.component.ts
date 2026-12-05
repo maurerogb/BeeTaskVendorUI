@@ -17,7 +17,7 @@ import { Dialog } from 'primeng/dialog';
 import { Router } from '@angular/router';
 import { CustomerOrder, OrderStatus } from '@/types/order';
 import { CommonModule } from '@angular/common';
-import {  EmptyTableCompnent } from "./components/emptytable";
+import { EmptyTableCompnent } from "./components/emptytable";
 import { DateFilterComponent } from "@/components/date-filter/date-filter.component";
 
 @Component({
@@ -53,22 +53,20 @@ export class VendorDashboardComponent {
         console.log(user?.data.uuId);
         // this.getAllOrders()
         this.vendorService.getVendorInfo();
-        if (this.vendorService.vendorinfo().length == 0) {
-            this.vendorService.getVendor(user?.data.uuId).subscribe({
-                next: res => {
-                    let result = res.data
-                    this.currentVendor.set(result)
-                    const data = JSON.stringify(result)
-                    //console.log('result', res);
-                    // if(result.displayPicture.length){
-                    //     this.hasDisplayPicture.set(true)
-                    // }
-                    localStorage.setItem('vendor-details', data)
-                    this.getRecentOrders()
-                }
-            })
-        }
+       // console.log('vendd', vendd);
+        console.log(this.vendorService.vendorinfo());
+
+        this.loadCurrentVendor()
         this.getRecentOrders()
+    }
+
+    loadCurrentVendor() {
+        this.vendorService.refreshVendorInfo().subscribe({
+            next: res => {
+                this.currentVendor.set(res.data)
+                this.getRecentOrders()
+            }
+        })
     }
 
     gotoMenuManager() {
@@ -88,9 +86,9 @@ export class VendorDashboardComponent {
         let date = new Date()
         console.log(this.vendorService.vendorinfo());
 
-        if (this.vendorService.vendorinfo().length > 0) {
-            const vendor = this.vendorService.vendorinfo()[0];
+        const vendor = this.vendorService.vendorinfo();
 
+        if (vendor?.vendorId) {
             this.orderService.getOrders(vendor.vendorId, formatDate(date)).subscribe({
                 next: res => {
                     // let result = res.data[0]

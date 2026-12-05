@@ -1,3 +1,5 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NotificationPreferencesComponent } from './notification-preferences.component';
@@ -8,6 +10,7 @@ describe('NotificationPreferencesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideRouter([])],
       imports: [NotificationPreferencesComponent]
     })
     .compileComponents();
