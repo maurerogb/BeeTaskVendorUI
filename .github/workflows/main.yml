@@ -1,0 +1,81 @@
+name: Deploy Vendor
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production-vendor
+  cancel-in-progress: false
+
+env:
+  NAME: vendor
+  PROJECT: VendorFE
+  SERVICE: customer-app
+  DIR: customer-app
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch SharedLibrary repo (referenced as ../Beetask.Solution)
+        env:
+          TOKEN: ${{ secrets.SHARED_REPO_TOKEN }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/maurerogb/BeeTaskShared.git" "$GITHUB_WORKSPACE/../Beetask.Solution"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Publish ${{ env.PROJECT }}
+        run: dotnet publish ${{ env.PROJECT }} -c Release -o out
+
+      - name: Package
+        run: tar -czf ${{ env.NAME }}.tar.gz -C out .
+
+      - name: Configure SSH
+        env:
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          KNOWN: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+
+      - name: Upload (service keeps running)
+        run: |
+          T=${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          ssh "$T" 'mkdir -p ~/deploy-staging'
+          scp -o ServerAliveInterval=15 ${{ env.NAME }}.tar.gz "$T:deploy-staging/"
+
+      - name: Swap and restart
+        run: |
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} bash -s -- \
+            "${{ env.NAME }}" "${{ env.SERVICE }}" "${{ env.DIR }}" <<'EOF'
+          set -euo pipefail
+          NAME=$1; SERVICE=$2; DIR=$3
+          STAGE=~/deploy-staging/$NAME
+          rm -rf "$STAGE"; mkdir -p "$STAGE"
+          tar -xzf ~/deploy-staging/$NAME.tar.gz -C "$STAGE"
+          rm -rf ~/deploy-staging/$NAME.prev
+          cp -a ~/$DIR ~/deploy-staging/$NAME.prev
+          sudo systemctl stop "$SERVICE"
+          cp -a "$STAGE"/. ~/$DIR/
+          sudo systemctl start "$SERVICE"
+          sleep 8
+          if ! systemctl is-active --quiet "$SERVICE"; then
+            echo "Service failed to start, rolling back"
+            sudo systemctl stop "$SERVICE" || true
+            cp -a ~/deploy-staging/$NAME.prev/. ~/$DIR/
+            sudo systemctl start "$SERVICE"
+            exit 1
+          fi
+          rm -f ~/deploy-staging/$NAME.tar.gz
+          echo "$SERVICE is active"
+          EOF
