@@ -2,7 +2,7 @@ name: Deploy Vendor (Angular)
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -33,12 +33,14 @@ jobs:
 
       - name: Package
         run: |
-          # Angular 17+ emits dist/<app>/browser, older versions dist/<app>.
-          # Use whichever directory contains index.html.
-          INDEX=$(find dist -name index.html -not -path '*/node_modules/*' | head -n 1)
-          if [ -z "$INDEX" ]; then echo "No index.html found under dist/"; exit 1; fi
-          OUT=$(dirname "$INDEX")
-          echo "Packaging $OUT"
+          # angular.json outputPath = dist/beetask, "browser": "" (no subfolder)
+          OUT=dist/beetask
+          if [ ! -f "$OUT/index.html" ]; then
+            echo "Expected $OUT/index.html but it is missing. Found under dist/:"
+            find dist -maxdepth 3 2>/dev/null || echo "(no dist folder)"
+            exit 1
+          fi
+          echo "Packaging $OUT"; ls "$OUT"
           tar -czf ${{ env.NAME }}.tar.gz -C "$OUT" .
 
       - name: Configure SSH
