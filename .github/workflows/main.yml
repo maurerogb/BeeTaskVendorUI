@@ -1,4 +1,4 @@
-name: Deploy Vendor
+name: Deploy Vendor (Angular)
 
 on:
   push:
@@ -11,9 +11,7 @@ concurrency:
 
 env:
   NAME: vendor
-  PROJECT: VendorFE
-  SERVICE: customer-app
-  DIR: customer-app
+  DIR: customer-app        # target folder under the SSH user's home
 
 jobs:
   deploy:
@@ -22,21 +20,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch SharedLibrary repo (referenced as ../Beetask.Solution)
-        env:
-          TOKEN: ${{ secrets.SHARED_REPO_TOKEN }}
-        run: |
-          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/maurerogb/BeeTaskShared.git" "$GITHUB_WORKSPACE/../Beetask.Solution"
-
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-node@v4
         with:
-          dotnet-version: "9.0.x"
+          node-version: "20"
+          cache: npm
 
-      - name: Publish ${{ env.PROJECT }}
-        run: dotnet publish ${{ env.PROJECT }} -c Release -o out
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npx ng build --configuration production
 
       - name: Package
-        run: tar -czf ${{ env.NAME }}.tar.gz -C out .
+        run: |
+          # Angular 17+ emits dist/<app>/browser, older versions dist/<app>.
+          # Use whichever directory contains index.html.
+          INDEX=$(find dist -name index.html -not -path '*/node_modules/*' | head -n 1)
+          if [ -z "$INDEX" ]; then echo "No index.html found under dist/"; exit 1; fi
+          OUT=$(dirname "$INDEX")
+          echo "Packaging $OUT"
+          tar -czf ${{ env.NAME }}.tar.gz -C "$OUT" .
 
       - name: Configure SSH
         env:
@@ -48,34 +51,28 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
 
-      - name: Upload (service keeps running)
+      - name: Upload
         run: |
           T=${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
           ssh "$T" 'mkdir -p ~/deploy-staging'
           scp -o ServerAliveInterval=15 ${{ env.NAME }}.tar.gz "$T:deploy-staging/"
 
-      - name: Swap and restart
+      - name: Swap files
         run: |
           ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} bash -s -- \
-            "${{ env.NAME }}" "${{ env.SERVICE }}" "${{ env.DIR }}" <<'EOF'
+            "${{ env.NAME }}" "${{ env.DIR }}" <<'EOF'
           set -euo pipefail
-          NAME=$1; SERVICE=$2; DIR=$3
+          NAME=$1; DIR=$2
           STAGE=~/deploy-staging/$NAME
           rm -rf "$STAGE"; mkdir -p "$STAGE"
           tar -xzf ~/deploy-staging/$NAME.tar.gz -C "$STAGE"
+          test -f "$STAGE/index.html"
           rm -rf ~/deploy-staging/$NAME.prev
-          cp -a ~/$DIR ~/deploy-staging/$NAME.prev
-          sudo systemctl stop "$SERVICE"
+          if [ -d ~/$DIR ]; then cp -a ~/$DIR ~/deploy-staging/$NAME.prev; fi
+          mkdir -p ~/$DIR
+          # replace contents in place so the folder (and any nginx root) stays the same
+          find ~/$DIR -mindepth 1 -delete
           cp -a "$STAGE"/. ~/$DIR/
-          sudo systemctl start "$SERVICE"
-          sleep 8
-          if ! systemctl is-active --quiet "$SERVICE"; then
-            echo "Service failed to start, rolling back"
-            sudo systemctl stop "$SERVICE" || true
-            cp -a ~/deploy-staging/$NAME.prev/. ~/$DIR/
-            sudo systemctl start "$SERVICE"
-            exit 1
-          fi
           rm -f ~/deploy-staging/$NAME.tar.gz
-          echo "$SERVICE is active"
+          echo "Deployed $NAME to ~/$DIR (previous version in ~/deploy-staging/$NAME.prev)"
           EOF
