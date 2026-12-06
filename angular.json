@@ -30,7 +30,7 @@
                     "builder": "@angular-devkit/build-angular:application",
                     "options": {
                         "outputPath": {
-                            "base": "C:/Users/maure/source/repos/VendorFE/VendorFE/wwwroot",
+                            "base": "dist/beetask",
                             "browser": ""
                         },
                         "index": "src/index.html",
