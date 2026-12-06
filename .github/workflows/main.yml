@@ -72,8 +72,15 @@ jobs:
       - name: Upload
         run: |
           T=${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
-          ssh "$T" 'mkdir -p ~/deploy-staging'
-          scp -o ServerAliveInterval=15 ${{ env.NAME }}.tar.gz "$T:deploy-staging/"
+          OPTS="-o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
+          for i in 1 2 3; do
+            if ssh $OPTS "$T" 'mkdir -p ~/deploy-staging' \
+               && scp $OPTS ${{ env.NAME }}.tar.gz "$T:deploy-staging/"; then
+              exit 0
+            fi
+            echo "Attempt $i failed, retrying in 15s..."; sleep 15
+          done
+          echo "::error::Could not reach the server after 3 attempts"; exit 1
 
       - name: Swap files
         run: |
@@ -94,4 +101,3 @@ jobs:
           rm -f ~/deploy-staging/$NAME.tar.gz
           echo "Deployed $NAME to $DIR (previous version in ~/deploy-staging/$NAME.prev)"
           EOF
-
