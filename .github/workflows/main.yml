@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NAME: vendor
-  DIR: customer-app        # target folder under the SSH user's home
+  NAME: vendor-ui
+  DIR: /var/www/beetask-vendor   # served directly by nginx (no .NET, no restart)
 
 jobs:
   deploy:
@@ -29,24 +29,35 @@ jobs:
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
       - name: Build
-        run: npx ng build --configuration production
+        run: npx ng build --configuration production --output-path dist/beetask
 
       - name: Package
         run: |
-          # angular.json outputPath = dist/beetask, "browser": "" (no subfolder)
-          OUT=dist/beetask
-          if [ ! -f "$OUT/index.html" ]; then
-            echo "Expected $OUT/index.html but it is missing."
-            echo "--- outputPath as the runner sees it (angular.json) ---"
+          # Build output is forced to dist/beetask above. Depending on the builder it
+          # may land in dist/beetask or dist/beetask/browser: use the folder with index.html.
+          INDEX=$(find dist/beetask -name index.html 2>/dev/null | head -n 1)
+          if [ -z "$INDEX" ]; then
+            echo "No index.html under dist/beetask. Found:"
+            find dist -maxdepth 3 2>/dev/null || echo "(no dist folder)"
             grep -n -A3 '"outputPath"' angular.json || true
-            echo "--- index.html files outside node_modules/src ---"
-            find . -name index.html -not -path './node_modules/*' \
-              -not -path './src/*' -not -path './.git/*' -not -path './.angular/*' || true
-            echo "--- top level ---"; ls -la
             exit 1
           fi
+          OUT=$(dirname "$INDEX")
           echo "Packaging $OUT"; ls "$OUT"
           tar -czf ${{ env.NAME }}.tar.gz -C "$OUT" .
+
+      - name: Check deploy secrets
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          missing=0
+          for v in SSH_USER SSH_HOST SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v is not set in this repository"; missing=1; fi
+          done
+          exit $missing
 
       - name: Configure SSH
         env:
@@ -75,11 +86,12 @@ jobs:
           tar -xzf ~/deploy-staging/$NAME.tar.gz -C "$STAGE"
           test -f "$STAGE/index.html"
           rm -rf ~/deploy-staging/$NAME.prev
-          if [ -d ~/$DIR ]; then cp -a ~/$DIR ~/deploy-staging/$NAME.prev; fi
-          mkdir -p ~/$DIR
+          if [ -d "$DIR" ]; then cp -a "$DIR" ~/deploy-staging/$NAME.prev; fi
+          mkdir -p "$DIR"
           # replace contents in place so the folder (and any nginx root) stays the same
-          find ~/$DIR -mindepth 1 -delete
-          cp -a "$STAGE"/. ~/$DIR/
+          find "$DIR" -mindepth 1 -delete
+          cp -a "$STAGE"/. "$DIR"/
           rm -f ~/deploy-staging/$NAME.tar.gz
-          echo "Deployed $NAME to ~/$DIR (previous version in ~/deploy-staging/$NAME.prev)"
+          echo "Deployed $NAME to $DIR (previous version in ~/deploy-staging/$NAME.prev)"
           EOF
+
