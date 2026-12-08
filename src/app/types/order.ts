@@ -80,3 +80,16 @@ export enum OrderStatus {
     In_Transit = 5,
     Delivered = 6
 }
+
+export interface DailyMetric {
+    today: number;
+    yesterday: number;
+    changePercentage: number;
+}
+
+export interface VendorDailySummary {
+    vendorId: number;
+    orders: DailyMetric;
+    revenue: DailyMetric;
+    completedDeliveries: DailyMetric;
+}

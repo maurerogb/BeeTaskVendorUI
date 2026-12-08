@@ -55,7 +55,8 @@ export class BusinesshourComponent {
         this.bPForm.patchValue({
             OpenForBusiness: vendorData?.openForBusiness || false,
             OpenDays: vendorData?.openDays || '',
-            Openinghours:  vendorData?.openinghours || ''
+            Openinghours:  vendorData
+            ?.openinghours || ''
 
     });
 

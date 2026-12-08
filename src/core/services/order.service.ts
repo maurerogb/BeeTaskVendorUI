@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { BaseService } from './base.service';
 import { ApiResponse } from '@/types/response';
-import { CustomerOrder, Order, Orders } from '@/types/order';
+import { CustomerOrder, Order, Orders, VendorDailySummary } from '@/types/order';
 import { Observable, map, catchError, of } from 'rxjs';
 
 @Injectable({
@@ -32,6 +32,10 @@ export class OrderService {
 
     getOrders(vendorId: any, date: any) {
         return this.http.get<ApiResponse<CustomerOrder[]>>(`Order/vendor/${vendorId}/date/${date}`)
+    }
+
+    getDailySummary() {
+        return this.http.get<ApiResponse<VendorDailySummary>>('Order/vendor/me/daily-summary')
     }
 
 }
