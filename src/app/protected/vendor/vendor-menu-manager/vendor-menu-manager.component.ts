@@ -26,18 +26,20 @@ import { TagModule } from 'primeng/tag';
 import { Data } from '@/types/user';
 import { FileUploadComponent } from "@/components/fileupload/fileupload.component";
 import { CancelComponent } from "@/components/cancel";
+import { BulkUploadComponent } from "./bulk-upload/bulk-upload.component";
 
 @Component({
     selector: 'app-vendor-menu-manager',
     imports: [InputText, ReactiveFormsModule, Button, TextareaModule, SplitButton,
         ToggleSwitch, TableModule, TagModule, TabPanels, TabPanel, Tabs, TabList,
-        FormsModule, CommonModule, Tab, Select, Badge, NairaCurrencyPipe, TrimWordsPipe, Divider, Checkbox, Dialog, FileUploadComponent, CancelComponent],
+        FormsModule, CommonModule, Tab, Select, Badge, NairaCurrencyPipe, TrimWordsPipe, Divider, Checkbox, Dialog, FileUploadComponent, CancelComponent, BulkUploadComponent],
     templateUrl: './vendor-menu-manager.component.html',
     styleUrl: './vendor-menu-manager.component.scss'
 })
 export class VendorMenuManagerComponent implements OnInit {
 
     visible2: boolean = false;
+    bulkVisible = signal<boolean>(false);
     foodPicture: File | null = null;
     mainVision = signal<boolean>(false);
     flagAllInStock = signal<boolean>(false);
@@ -73,6 +75,11 @@ export class VendorMenuManagerComponent implements OnInit {
 
         this.getCategory();
 
+    }
+    openBulkUpload() {
+        this.getCategory();
+        this.getMenuType();
+        this.bulkVisible.set(true);
     }
     closeVendorForm() {
         this.visible2 = false;

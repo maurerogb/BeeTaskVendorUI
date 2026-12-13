@@ -19,6 +19,7 @@ import { CustomerOrder, OrderStatus } from '@/types/order';
 import { CommonModule } from '@angular/common';
 import { EmptyTableCompnent } from "./components/emptytable";
 import { DateFilterComponent } from "@/components/date-filter/date-filter.component";
+import { VendorDetails } from '@/types/user';
 
 @Component({
     selector: 'app-vendor-dashboard',
@@ -31,7 +32,7 @@ export class VendorDashboardComponent {
     vendorService = inject(VendorService)
     orderService = inject(OrderService)
     accountService = inject(AccountService)
-    currentVendor = signal<any>({})
+    currentVendor = signal<VendorDetails>({} as VendorDetails)
     customerOrder = signal<CustomerOrder[]>([])
     hasDisplayPicture = signal<boolean>(true);
     router = inject(Router)
@@ -63,7 +64,10 @@ export class VendorDashboardComponent {
     loadCurrentVendor() {
         this.vendorService.refreshVendorInfo().subscribe({
             next: res => {
-                this.currentVendor.set(res.data)
+                const vendor = res.data?.[0]
+                if (vendor) {
+                    this.currentVendor.set(vendor)
+                }
                 this.getRecentOrders()
             }
         })

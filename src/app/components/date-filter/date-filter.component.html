@@ -1,6 +1,5 @@
-<div class="flex flex-row  text-md justify-between text-center">
-
-    <div   class=" border rounded-lg  bg-white shadow-md  p-2"> <i
-            class="pi pi-calendar mx-3"></i> {{today | ordinalDate}} </div>
-
+<div class="inline-flex items-center gap-2 rounded-full border border-[#EBD3CE] bg-white px-4 py-2 text-sm font-medium text-gray-800 shadow-sm transition hover:border-[#992409] hover:shadow-md">
+    <i class="pi pi-calendar text-[#992409]"></i>
+    <span class="whitespace-nowrap">{{today | ordinalDate}}</span>
+    <i class="pi pi-angle-down text-xs text-gray-400"></i>
 </div>

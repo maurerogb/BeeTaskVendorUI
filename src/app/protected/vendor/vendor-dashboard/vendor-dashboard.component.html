@@ -1,15 +1,15 @@
 <div class="mt-4">
-    <div class="  flex justify-between">
+    <div class="flex flex-col lg:flex-row lg:justify-between gap-4">
         <div class="gap-x-2">
-            <div class="font-bold text-4xl pb-2">Dashboard Overview</div>
+            <div class="font-bold text-2xl sm:text-3xl lg:text-4xl pb-2">Dashboard Overview</div>
 
             <div class="text-xl md:text-lg w-full  ">
                 <div class="text-3xl font-semibold"> Welcome back</div>
                 @if (currentVendor()) {
                 <span class="font-bold text-xl"> {{currentVendor().businessName}}</span>}
 
-                @if (hasDisplayPicture()) {
-                <div class=" flex flex-row justify-between items-center gap-x-4 h-28">
+                @if (currentVendor().status === 0) {
+                <div class=" flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-x-4 py-3">
                     <div class="text-xl font-semibold">You have not completed your registration.</div>
                     <p-button rounded="25" (click)="completeRegistration()">Continue Registration</p-button>
                 </div>
@@ -17,7 +17,7 @@
             </div>
         </div>
 
-        <div class="flex gap-x-4">
+        <div class="flex flex-wrap items-start gap-3 lg:gap-x-4">
             <p-splitbutton rounded="25" class="rounded-md " label="Update Availabity" [model]="items"></p-splitbutton>
             <p-button (click)="gotoMenuManager()" label="Add New Menu" rounded />
         </div>
@@ -27,11 +27,11 @@
         <bt-start></bt-start>
     </div>
 
-    <div class="flex justify-between items-center mt-8">
+    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mt-8">
         <div class="font-bold text-2xl">Recent Order</div>
-        <div class="flex flex-row  text-lg justify-between text-center">
-            <app-date-filter class="rounded-md"></app-date-filter>
-            <div class="border bg-white shadow-md px-3 py-3 m-2"><i class="pi pi-filter mx-3"></i> Filter</div>
+        <div class="flex flex-row flex-wrap items-center gap-3">
+            <app-date-filter class="inline-block"></app-date-filter>
+            <!-- <button type="button" class="inline-flex items-center gap-2 rounded-full border border-[#EBD3CE] bg-white px-4 py-2 text-sm font-medium text-gray-800 shadow-sm transition hover:border-[#992409] hover:text-[#992409] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#992409]/40 cursor-pointer"><i class="pi pi-filter text-[#992409]"></i> Filter</button> -->
         </div>
     </div>
     <!-- {{customerOrder() | json }} -->

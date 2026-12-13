@@ -1,0 +1,67 @@
+<div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-gray-600">
+            Upload a <b>.csv</b>, <b>.xlsx</b> or <b>.xls</b> file (max 10 MB). Required columns:
+            <b>ProductName, CategoryId, MenuTypeId, Price</b>. Optional: Description, ProductCode, SUK, Quantity, Instock, IsActive.
+        </p>
+        <button type="button" (click)="downloadTemplate()"
+            class="inline-flex items-center gap-2 rounded-full border border-[#EBD3CE] bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:border-[#992409] hover:text-[#992409] cursor-pointer">
+            <i class="pi pi-download text-[#992409]"></i> Download template
+        </button>
+    </div>
+
+    <div>
+        <button type="button" (click)="showIds.set(!showIds())"
+            class="text-sm font-medium text-[#992409] hover:underline cursor-pointer">
+            <i class="pi" [ngClass]="showIds() ? 'pi-chevron-down' : 'pi-chevron-right'"></i> Category and menu type IDs
+        </button>
+        @if (showIds()) {
+        <div class="mt-2 grid gap-4 sm:grid-cols-2 text-sm">
+            <div class="rounded-md border p-3">
+                <div class="mb-1 font-semibold">CategoryId</div>
+                @for (c of categories(); track c.id) {
+                <div class="flex justify-between"><span>{{ c.categoryName }}</span><span class="text-gray-500">{{ c.id }}</span></div>
+                } @empty { <span class="text-gray-500">None loaded</span> }
+            </div>
+            <div class="max-h-48 overflow-auto rounded-md border p-3">
+                <div class="mb-1 font-semibold">MenuTypeId</div>
+                @for (t of menuTypes(); track t.id) {
+                <div class="flex justify-between"><span>{{ t.typeName }}</span><span class="text-gray-500">{{ t.id }}</span></div>
+                } @empty { <span class="text-gray-500">None loaded</span> }
+            </div>
+        </div>
+        }
+    </div>
+
+    <label
+        class="flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-[#EBD3CE] bg-[#FFF3F1] px-4 py-6 text-center cursor-pointer hover:border-[#992409]">
+        <i class="pi pi-upload text-2xl text-[#992409]"></i>
+        <span class="font-medium">{{ fileName() || 'Choose a file to upload' }}</span>
+        <span class="text-xs text-gray-500">.csv, .xlsx or .xls</span>
+        <input type="file" class="hidden" accept=".csv,.xlsx,.xls" [disabled]="uploading()" (change)="onFileSelected($event)" />
+    </label>
+
+    @if (fileError()) {
+    <div class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ fileError() }}</div>
+    }
+
+    @if (serverMessage()) {
+    <div class="rounded-md px-3 py-2 text-sm" [ngClass]="serverFailed() ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'">
+        {{ serverMessage() }}
+    </div>
+    }
+
+    @if (result(); as r) {
+    <div class="text-sm">
+        <b>{{ r.inserted }}</b> of <b>{{ r.totalRows }}</b> rows imported@if (r.errors.length) {, <b class="text-red-700">{{ r.errors.length }}</b> skipped}
+    </div>
+    @if (r.errors.length) {
+    <ul class="max-h-48 overflow-auto rounded-md border bg-red-50 p-3 text-sm text-red-700 list-disc pl-6">
+        @for (e of r.errors; track $index) { <li>{{ e }}</li> }
+    </ul>
+    }
+    }
+
+    <p-button styleClass="w-full" label="Upload file" icon="pi pi-upload" [loading]="uploading()"
+        [disabled]="!file() || uploading()" (onClick)="upload()" />
+</div>
