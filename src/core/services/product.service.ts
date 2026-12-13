@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { BaseService } from './base.service';
 import { ApiResponse } from '../../app/types/response';
-import { CategoryResponse, OtherProducts, Tag } from '@/types/product';
+import { BulkUploadResult, CategoryResponse, OtherProducts, Tag } from '@/types/product';
 import { Product } from '../../app/types/product';
 import { MenuType } from '@/types/product';
 
@@ -31,6 +31,11 @@ export class ProductService {
 
     toggleAllProductAvailabity(uuid: string, status: boolean) {
         return this.http.get<ApiResponse<Product[]>>(`Product/ToggleAllProductAvailabity/VendorId/${uuid}/status/${status}`)
+    }
+    bulkUploadProducts(file: File) {
+        const formData = new FormData();
+        formData.append('file', file);
+        return this.http.post<ApiResponse<BulkUploadResult>>('Product/upload', formData)
     }
     getProduct() {
         return this.http.get<ApiResponse<Product[]>>(`Product/vendor`)

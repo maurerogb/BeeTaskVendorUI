@@ -16,16 +16,15 @@
 
     <div class="flex justify-between items-center mt-8">
         <div class="font-bold text-2xl">Todays Order</div>
-        <div class="flex flex-row  text-lg justify-between text-center">
+        <div class="flex flex-row flex-wrap items-center gap-2">
             @if (showDatepicker)
             {
-            <div (click)="changeControl()" class=" border cursor-pointer bg-white shadow-md m-2 px-3 py-3"> <i
-                    class="pi pi-calendar mx-3"></i> {{today | ordinalDate}} </div>
+            <div (click)="changeControl()" class="inline-flex items-center gap-2 rounded-full border border-[#EBD3CE] bg-white px-4 py-2 text-sm font-medium text-gray-800 shadow-sm transition hover:border-[#992409] hover:shadow-md cursor-pointer"><i class="pi pi-calendar text-[#992409]"></i> {{today | ordinalDate}}</div>
             }@else {
             <p-datepicker size="small" (onSelect)="selectedDate($event)" [autofocus]="true" [iconDisplay]="'input'"
                 [showIcon]="true" inputId="icondisplay" />
             }
-            <div class="border bg-white shadow-md px-3 py-3 m-2"><i class="pi pi-filter mx-3"></i> Filter</div>
+            <button type="button" class="inline-flex items-center gap-2 rounded-full border border-[#EBD3CE] bg-white px-4 py-2 text-sm font-medium text-gray-800 shadow-sm transition hover:border-[#992409] hover:text-[#992409] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#992409]/40 cursor-pointer"><i class="pi pi-filter text-[#992409]"></i> Filter</button>
         </div>
     </div>
 

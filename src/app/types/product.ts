@@ -85,3 +85,9 @@ export interface MenuType {
     categoryName: null;
     categoryId:   number;
 }
+
+export interface BulkUploadResult {
+    totalRows: number;
+    inserted: number;
+    errors: string[];
+}
