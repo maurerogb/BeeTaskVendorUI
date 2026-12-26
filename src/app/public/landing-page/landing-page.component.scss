@@ -4,3 +4,10 @@
     display: block;
     background-color: #FFF3F1;
 }
+
+/* The illustrations are SVG components with fixed width attributes. Let them
+   shrink on screens narrower than the artwork instead of being cropped. */
+:host ::ng-deep svg {
+    max-width: 100%;
+    height: auto;
+}
