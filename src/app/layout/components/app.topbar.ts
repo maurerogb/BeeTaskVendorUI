@@ -1,5 +1,5 @@
-import { Component, ElementRef, inject, ViewChild } from '@angular/core';
-import { MegaMenuItem } from 'primeng/api';
+import { Component, ElementRef, OnInit, computed, inject, signal, ViewChild } from '@angular/core';
+import { MegaMenuItem, MenuItem } from 'primeng/api';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { StyleClassModule } from 'primeng/styleclass';
@@ -12,14 +12,15 @@ import { LogoComponent } from "@/public/component/logo/logo.component";
 import { NotificationBellComponent } from "./notification-bell";
 import { AccountService } from 'src/core/services/account.service';
 import { SignalRService } from 'src/core/services/signalr.service';
-import { Popover, PopoverModule } from 'primeng/popover';
+import { MenuModule } from 'primeng/menu';
+import { VendorService } from 'src/core/services/vendor.service';
 @Component({
     selector: '[app-topbar]',
     standalone: true,
-    imports: [RouterModule,PopoverModule, CommonModule, StyleClassModule, FormsModule, ButtonModule, MegaMenuModule, BadgeModule, LogoComponent, NotificationBellComponent],
+    imports: [RouterModule, MenuModule, CommonModule, StyleClassModule, FormsModule, ButtonModule, MegaMenuModule, BadgeModule, LogoComponent, NotificationBellComponent],
     template: `
         <div class="layout-topbar-start">
-            <a class="layout-topbar-logo" routerLink="/">
+            <a class="layout-topbar-logo" routerLink="/vendorside/overview">
             <app-logo></app-logo>
             </a>
             <a #menuButton class="layout-menu-button" (click)="onMenuButtonClick()">
@@ -49,8 +50,11 @@ import { Popover, PopoverModule } from 'primeng/popover';
                 }
             </div>
                 <div class="flex flex-row">
-                    <!-- <img [src]="" alt=""> -->
-                    <div class="rounded-full">
+                    @if (logoUrl() && failedLogo() !== logoUrl()) {
+                        <img data-testid="business-logo" [src]="logoUrl()" (error)="failedLogo.set(logoUrl())"
+                            [alt]="businessName() + ' logo'" class="h-10 w-10 rounded-full object-cover bg-[#FFB31F]">
+                    } @else {
+                    <div class="rounded-full" data-testid="default-avatar">
                         <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
                         <g clip-path="url(#clip0_2217_122349)">
                         <rect width="40" height="40" rx="20" fill="#FFB31F"/>
@@ -68,12 +72,13 @@ import { Popover, PopoverModule } from 'primeng/popover';
                         </svg>
 
                     </div>
+                    }
                     <div class="flex flex-col ml-3 ">
-                        <span class="text-[#1F0702] text-lg font-semibold"> Beetask Vendor</span>
+                        <span data-testid="business-name" class="text-[#1F0702] text-lg font-semibold">{{ businessName() }}</span>
                         <span class="text-[#7C797A] text-sm font-medium ">{{this.accountService.currentUser()?.data?.fullName}}</span>
                     </div>
                     <div class="flex items-center m-2 cursor-pointer">
-                        <button  (onClick)="toggle($event)" >
+                        <button type="button" (click)="menu.toggle($event)" aria-label="Open account menu" aria-haspopup="true" aria-controls="account_menu">
                             <svg width="14" height="8" viewBox="0 0 14 8" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66658 7.5001C3.94492 7.5001 0.732416 2.3001 0.116583 1.2576C-0.118417 0.861766 0.0132493 0.350932 0.409083 0.116766C0.805749 -0.119068 1.31658 0.0142655 1.54992 0.409266C2.84575 2.59677 5.36658 5.83343 6.66658 5.83343C7.96825 5.83343 10.4891 2.59677 11.7832 0.409266C12.0174 0.0142655 12.5299 -0.119068 12.9241 0.116766C13.3199 0.350099 13.4516 0.860932 13.2166 1.2576C12.6008 2.3001 9.38825 7.5001 6.66658 7.5001Z" fill="#5B5858"/>
                             </svg>
@@ -83,16 +88,7 @@ import { Popover, PopoverModule } from 'primeng/popover';
             </div>
 
         </div>
-        <p-popover #op>
-        <div class="flex flex-col gap-4">
-            <div>
-                <span class="font-medium block mb-2">Team Members</span>
-                <ul class="list-none p-0 m-0 flex flex-col">
-                    tesyomh
-                </ul>
-            </div>
-        </div>
-    </p-popover>
+        <p-menu #menu id="account_menu" [model]="menuItems" [popup]="true" appendTo="body" />
     `,
     host: {
         class: 'layout-topbar'
@@ -103,33 +99,32 @@ import { Popover, PopoverModule } from 'primeng/popover';
         }
     `
 })
-export class AppTopbar {
+export class AppTopbar implements OnInit {
     layoutService = inject(LayoutService);
     accountService = inject(AccountService);
     signalRService = inject(SignalRService);
+    vendorService = inject(VendorService);
     @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
-    @ViewChild('op') op!: Popover;
     @ViewChild('menuButton') menuButton!: ElementRef<HTMLButtonElement>;
 
     @ViewChild('mobileMenuButton') mobileMenuButton!: ElementRef<HTMLButtonElement>;
 
-    selectedMember = null;
+    // Banner data comes from the vendor's business profile
+    businessName = computed(() => this.vendorService.vendorinfo()?.businessName ?? '');
+    logoUrl = computed(() => this.vendorService.vendorinfo()?.businessLogo ?? '');
+    failedLogo = signal<string | null>(null);
 
-    members = [
-        { name: 'Amy Elsner', image: 'amyelsner.png', email: 'amy@email.com', role: 'Owner' },
-        { name: 'Bernardo Dominic', image: 'bernardodominic.png', email: 'bernardo@email.com', role: 'Editor' },
-        { name: 'Ioni Bowcher', image: 'ionibowcher.png', email: 'ioni@email.com', role: 'Viewer' },
+    menuItems: MenuItem[] = [
+        { label: 'Profile', icon: 'pi pi-user', routerLink: '/vendorside/settings/vendor-profile' },
+        { separator: true },
+        { label: 'Logout', icon: 'pi pi-sign-out', command: () => this.accountService.logout() }
     ];
 
-    toggle(event:any) {
-        console.log('testing');
-
-        this.op.toggle(event);
-    }
-
-    selectMember(member:any) {
-        this.selectedMember = member;
-        this.op.hide();
+    ngOnInit(): void {
+        this.vendorService.getVendorInfo();
+        if (!this.vendorService.vendorinfo()) {
+            this.vendorService.refreshVendorInfo().subscribe();
+        }
     }
 
     model: MegaMenuItem[] = [
