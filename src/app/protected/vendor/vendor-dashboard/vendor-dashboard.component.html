@@ -18,7 +18,7 @@
         </div>
 
         <div class="flex flex-wrap items-start gap-3 lg:gap-x-4">
-            <p-splitbutton rounded="25" class="rounded-md " label="Update Availabity" [model]="items"></p-splitbutton>
+            <p-splitbutton rounded="25" class="rounded-md " [label]="availabilityLabel()" [model]="availabilityItems()" [disabled]="savingAvailability()" aria-label="Availability status"></p-splitbutton>
             <p-button (click)="gotoMenuManager()" label="Add New Menu" rounded />
         </div>
     </div>

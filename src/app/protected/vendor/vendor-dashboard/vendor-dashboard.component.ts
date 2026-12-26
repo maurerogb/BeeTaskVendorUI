@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MenuItem, MessageService } from 'primeng/api';
 import { IconField } from "primeng/iconfield";
@@ -36,17 +36,22 @@ export class VendorDashboardComponent {
     customerOrder = signal<CustomerOrder[]>([])
     hasDisplayPicture = signal<boolean>(true);
     router = inject(Router)
+    messageService = inject(MessageService)
+    savingAvailability = signal(false)
 
-    items: MenuItem[] = [
-        {
-            label: 'Online',
-            icon: 'pi pi-check'
-        },
-        {
-            label: 'Offline',
-            icon: 'pi pi-upload'
-        },
-    ]
+    // Availability reflects the vendor's real openForBusiness flag
+    vendorLoaded = computed(() => !!this.currentVendor().vendorId)
+    isOnline = computed(() => this.currentVendor().openForBusiness === true)
+    availabilityLabel = computed(() => !this.vendorLoaded() ? 'Availability' : this.isOnline() ? 'Online' : 'Offline')
+    availabilityItems = computed<MenuItem[]>(() => {
+        const online = this.isOnline()
+        const loaded = this.vendorLoaded()
+        return [
+            { label: 'Online', icon: loaded && online ? 'pi pi-check' : '', command: () => this.setAvailability(true) },
+            { label: 'Offline', icon: loaded && !online ? 'pi pi-check' : '', command: () => this.setAvailability(false) }
+        ]
+    })
+
     constructor() {
         console.log('dashboard');
         this.accountService.getcurrentUser()
@@ -69,6 +74,52 @@ export class VendorDashboardComponent {
                     this.currentVendor.set(vendor)
                 }
                 this.getRecentOrders()
+            }
+        })
+    }
+
+    setAvailability(open: boolean) {
+        const vendor = this.currentVendor()
+        if (!this.vendorLoaded() || this.savingAvailability() || open === this.isOnline()) {
+            return
+        }
+
+        // The API updates availability together with open days and hours, so send the existing ones
+        if (!vendor.openDays || !vendor.openinghours) {
+            this.messageService.add({
+                severity: 'warn',
+                summary: 'Set your business hours first',
+                detail: 'Add your open days and hours in Settings, Business hours, then update your availability.',
+                life: 5000
+            })
+            return
+        }
+
+        this.savingAvailability.set(true)
+        this.vendorService.updateBusinessPeriod({
+            OpenForBusiness: open,
+            OpenDays: vendor.openDays,
+            Openinghours: vendor.openinghours
+        }).subscribe({
+            next: res => {
+                this.savingAvailability.set(false)
+                if (res.responseCode === 0) {
+                    this.currentVendor.update(v => ({ ...v, openForBusiness: open }))
+                    this.messageService.add({ severity: 'success', summary: 'Availability updated', detail: `You are now ${open ? 'Online' : 'Offline'}.`, life: 3000 })
+                    // Confirm against the server's record
+                    this.vendorService.refreshVendorInfo().subscribe(r => {
+                        const fresh = r.data?.[0]
+                        if (fresh) {
+                            this.currentVendor.set(fresh)
+                        }
+                    })
+                } else {
+                    this.messageService.add({ severity: 'error', summary: 'Error', detail: res.description ?? 'Failed to update availability.', life: 3000 })
+                }
+            },
+            error: () => {
+                this.savingAvailability.set(false)
+                this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update availability.', life: 3000 })
             }
         })
     }
